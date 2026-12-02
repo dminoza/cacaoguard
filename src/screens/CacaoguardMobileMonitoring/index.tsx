@@ -2,8 +2,12 @@ import React, {useState} from "react";
 import { View, ScrollView, Text, Image, TextInput, TouchableOpacity, StyleSheet, } from "react-native";
 import {LinearGradient} from 'expo-linear-gradient';
 import { SafeAreaView } from "react-native-safe-area-context";
+import LiveDroneFeed from "../../components/LiveDroneFeed";
+import DetectionPanel from "../../components/DetectionPanel";
+import { useLiveFeed } from "../../hooks/useLiveFeed";
 export default (props) => {
 	const [textInput1, onChangeTextInput1] = useState('');
+	const feed = useLiveFeed();
 	return (
 		<SafeAreaView style={styles.container}>
 			<ScrollView  style={styles.scrollView}>
@@ -45,38 +49,8 @@ export default (props) => {
 							</Text>
 						</View>
 					</View>
-					<View style={styles.column3}>
-						<View style={styles.row4}>
-							<View style={styles.row3}>
-								<Image
-									source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/57fps1rr_expires_30_days.png"}} 
-									resizeMode = {"stretch"}
-									style={styles.image4}
-								/>
-								<Text style={styles.text2}>
-									{"UAV-04 SWEEP"}
-								</Text>
-							</View>
-							<View style={styles.view}>
-								<Text style={styles.text5}>
-									{"LIVE"}
-								</Text>
-							</View>
-						</View>
-						<Image
-							source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/o0ejx3q5_expires_30_days.png"}} 
-							resizeMode = {"stretch"}
-							style={styles.image5}
-						/>
-						<View style={styles.row5}>
-							<Text style={styles.text4}>
-								{"Speed: 12km/h • Pathogen Load Map"}
-							</Text>
-							<Text style={styles.text6}>
-								{"UAV: Active"}
-							</Text>
-						</View>
-					</View>
+					<LiveDroneFeed feed={feed} />
+					<DetectionPanel feed={feed} defaultFarm={"Initao Cacao Farm"} />
 					<View style={styles.column4}>
 						<View style={styles.column5}>
 							<Text style={styles.text7}>

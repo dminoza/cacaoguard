@@ -25,6 +25,7 @@ import CacaoguardMobileFarmerScanhistory from "./src/screens/CacaoguardMobileFar
 import CacaoguardMobileFarmerAlerts from "./src/screens/CacaoguardMobileFarmerAlerts";
 import CacaoguardMobileFarmerProfile from "./src/screens/CacaoguardMobileFarmerProfile";
 import CacaoguardMobileFarmDetail from "./src/screens/CacaoguardMobileFarmDetail";
+import ScanDetail from "./src/screens/ScanDetail";
 
 // Auth screens
 import CacaoguardMobileLogin from "./src/screens/CacaoguardMobileLogin";
@@ -151,11 +152,13 @@ function RootNavigator() {
         <>
           <Stack.Screen name="AdminMain" component={AdminTabNavigator} />
           <Stack.Screen name="FarmDetail" component={CacaoguardMobileFarmDetail} />
+          <Stack.Screen name="ScanDetail" component={ScanDetail} />
         </>
       ) : (
         <>
           <Stack.Screen name="FarmerMain" component={FarmerTabNavigator} />
           <Stack.Screen name="FarmDetail" component={CacaoguardMobileFarmDetail} />
+          <Stack.Screen name="ScanDetail" component={ScanDetail} />
         </>
       )}
     </Stack.Navigator>
