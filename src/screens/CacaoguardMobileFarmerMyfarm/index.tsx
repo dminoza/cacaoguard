@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Badge, Button, Card, Field, Header, notify, ProgressBar, Row, Screen, Section, SelectField } from "../../ui";
 import { colors, space, type } from "../../theme";
+import HeaderActions from "../../components/HeaderActions";
 
 // Circular score badge built from plain views (no SVG dependency).
 function ScoreRing({ value }: { value: number }) {
@@ -20,7 +21,7 @@ export default function CacaoguardMobileFarmerMyfarm({ navigation }: any) {
 
 	return (
 		<Screen>
-			<Header title="My farm" subtitle="Manage your blocks, crop parameters and treatment reports" />
+			<Header title="My farm" subtitle="Manage your blocks, crop parameters and treatment reports" right={<HeaderActions />} />
 
 			<Card style={{ marginTop: space.lg }}>
 				<View style={styles.farmHead}>

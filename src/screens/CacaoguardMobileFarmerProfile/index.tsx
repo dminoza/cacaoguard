@@ -6,7 +6,7 @@ import ProfileCard from "../../components/ProfileCard";
 import { Button, Card, Field, Header, KeyValue, notify, Screen, Section, ToggleRow } from "../../ui";
 import { space } from "../../theme";
 
-export default function CacaoguardMobileFarmerProfile() {
+export default function CacaoguardMobileFarmerProfile({ navigation }: any) {
 	const { setUserRole } = useContext(AuthContext);
 
 	const [fullName, setFullName] = useState("");
@@ -46,8 +46,8 @@ export default function CacaoguardMobileFarmerProfile() {
 	};
 
 	return (
-		<Screen>
-			<Header title="My profile" subtitle="Manage your credentials and notification settings" />
+		<Screen tabs={false}>
+			<Header onBack={() => navigation.goBack()} title="My profile" subtitle="Manage your credentials and notification settings" />
 
 			<ProfileCard
 				initials="JD"

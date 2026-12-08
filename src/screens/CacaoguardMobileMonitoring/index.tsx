@@ -6,6 +6,7 @@ import DetectionPanel from "../../components/DetectionPanel";
 import { useLiveFeed } from "../../hooks/useLiveFeed";
 import { Badge, Button, Card, Field, Header, KeyValue, notify, ProgressBar, Row, Screen, Section, Segmented } from "../../ui";
 import { colors, space, type } from "../../theme";
+import HeaderActions from "../../components/HeaderActions";
 
 type Diagnosis = "Healthy" | "Defective" | "Unsure";
 
@@ -22,7 +23,7 @@ export default function CacaoguardMobileMonitoring() {
 
 	return (
 		<Screen>
-			<Header title="Monitoring" subtitle="Live UAV feed & farm diagnostics" />
+			<Header title="Monitoring" subtitle="Live UAV feed & farm diagnostics" right={<HeaderActions />} />
 
 			<LiveDroneFeed feed={feed} />
 			<DetectionPanel feed={feed} defaultFarm={"Initao Cacao Farm"} />

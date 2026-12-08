@@ -45,7 +45,7 @@ const INITIAL: AlertItem[] = [
 
 type Filter = "all" | "defective" | "info" | "acknowledged" | "resolved";
 
-export default function CacaoguardMobileAlerts() {
+export default function CacaoguardMobileAlerts({ navigation }: any) {
 	const [alerts, setAlerts] = useState(INITIAL);
 	const [filter, setFilter] = useState<Filter>("all");
 
@@ -60,8 +60,9 @@ export default function CacaoguardMobileAlerts() {
 	const setStatus = (id: string, status: Status) => setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
 
 	return (
-		<Screen>
+		<Screen tabs={false}>
 			<Header
+				onBack={() => navigation.goBack()}
 				title="Active alerts"
 				subtitle={active ? `${active} active alert${active === 1 ? "" : "s"} requiring attention` : "All caught up"}
 			/>

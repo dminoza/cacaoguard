@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Badge, Card, EmptyState, Field, Header, ProgressBar, Row, Screen, Section, Segmented } from "../../ui";
 import { colors, space, type } from "../../theme";
+import HeaderActions from "../../components/HeaderActions";
 
 type Run = { id: string; when: string; waypoint: string; area: string; healthy: boolean; conf: number };
 
@@ -31,7 +32,7 @@ export default function CacaoguardMobileFarmerScanhistory() {
 
 	return (
 		<Screen>
-			<Header title="Scan history" subtitle="Review diagnostic datasets captured by UAV flights" />
+			<Header title="Scan history" subtitle="Review diagnostic datasets captured by UAV flights" right={<HeaderActions />} />
 
 			<View style={{ marginTop: space.lg }}>
 				<Field

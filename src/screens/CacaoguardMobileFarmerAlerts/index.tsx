@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Badge, Button, Card, EmptyState, Header, Screen, Segmented } from "../../ui";
 import { colors, space, Tone, tones, type } from "../../theme";
+import HeaderActions from "../../components/HeaderActions";
 
 type Level = "Critical" | "Warning" | "Notification";
 type FarmAlert = { id: string; level: Level; time: string; title: string; body: string; resolved: boolean };
@@ -52,7 +53,7 @@ export default function CacaoguardMobileFarmerAlerts() {
 
 	return (
 		<Screen>
-			<Header title="Farm alerts" subtitle="Stay ahead of pathogens. Alarms driven by crop scans and telemetry." />
+			<Header title="Farm alerts" subtitle="Stay ahead of pathogens. Alarms driven by crop scans and telemetry." right={<HeaderActions />} />
 
 			<Segmented
 				style={{ marginTop: space.lg }}

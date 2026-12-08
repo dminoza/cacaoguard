@@ -4,9 +4,11 @@ import React, { useContext, useState } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import ProfileCard from "../../components/ProfileCard";
 import { Button, Card, Field, Header, KeyValue, notify, Screen, Section } from "../../ui";
-import { space } from "../../theme";
+import { StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { colors, space, type } from "../../theme";
 
-export default function CacaoguardMobileAdminProfile() {
+export default function CacaoguardMobileAdminProfile({ navigation }: any) {
 	const { setUserRole } = useContext(AuthContext);
 
 	const [fullName, setFullName] = useState("");
@@ -43,8 +45,8 @@ export default function CacaoguardMobileAdminProfile() {
 	const handleSignOut = () => setUserRole(null);
 
 	return (
-		<Screen>
-			<Header eyebrow="CacaoGuard Admin" eyebrowIcon="shield-checkmark" title="Admin profile" subtitle="Manage your administrator credentials and preferences" />
+		<Screen tabs={false}>
+			<Header onBack={() => navigation.goBack()} title="Admin profile" subtitle="Manage your administrator credentials and preferences" />
 
 			<ProfileCard
 				initials="AD"
@@ -56,6 +58,21 @@ export default function CacaoguardMobileAdminProfile() {
 					{ label: "Member since", value: "Jan 2026" },
 				]}
 			/>
+
+			<Section title="Administration">
+				<Card style={{ paddingVertical: 4 }} onPress={() => navigation.navigate("Users")}>
+					<View style={styles.linkRow}>
+						<View style={styles.linkIcon}>
+							<Ionicons name="people" size={18} color={colors.primary} />
+						</View>
+						<View style={{ flex: 1 }}>
+							<Text style={[type.body, { fontWeight: "700" }]}>Manage users</Text>
+							<Text style={type.small}>Add, edit and remove accounts</Text>
+						</View>
+						<Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
+					</View>
+				</Card>
+			</Section>
 
 			<Section title="Personal information">
 				<Card>
@@ -94,3 +111,8 @@ export default function CacaoguardMobileAdminProfile() {
 		</Screen>
 	);
 }
+
+const styles = StyleSheet.create({
+	linkRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
+	linkIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
+});

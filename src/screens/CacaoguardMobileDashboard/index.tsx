@@ -1,8 +1,9 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Badge, Card, Header, IconButton, ProgressBar, Row, Screen, Section, StatCard } from "../../ui";
+import { Badge, Card, Header, ProgressBar, Row, Screen, Section, StatCard } from "../../ui";
 import { colors, space, Tone, type } from "../../theme";
+import HeaderActions from "../../components/HeaderActions";
 
 const ALERTS: { label: string; tone: Tone; icon: keyof typeof Ionicons.glyphMap; time: string; where: string }[] = [
 	{ label: "Defective pods", tone: "danger", icon: "warning", time: "12m ago", where: "Waypoint 3, Initao Cacao Farm" },
@@ -20,7 +21,7 @@ export default function CacaoguardMobileDashboard({ navigation }: any) {
 			<Header
 				title="Dashboard"
 				subtitle="Cacao plantation health overview"
-				right={<IconButton icon="notifications-outline" label="Alerts" badge onPress={() => navigation.navigate("Alerts")} />}
+				right={<HeaderActions />}
 			/>
 
 			<Row style={{ marginTop: space.lg }}>

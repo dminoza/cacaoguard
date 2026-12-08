@@ -1,8 +1,9 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Badge, Card, Header, healthTone, IconButton, ProgressBar, Row, Screen, Section, StatCard } from "../../ui";
+import { Badge, Card, Header, healthTone, ProgressBar, Row, Screen, Section, StatCard } from "../../ui";
 import { colors, space, tones, type } from "../../theme";
+import HeaderActions from "../../components/HeaderActions";
 
 const WAYPOINTS = [
 	{ name: "Waypoint 1", score: 82, risk: "Low risk" },
@@ -21,7 +22,7 @@ export default function CacaoguardMobileFarmerDashboard({ navigation }: any) {
 			<Header
 				title="Welcome, Juan"
 				subtitle="Here is an overview of your farm health"
-				right={<IconButton icon="notifications-outline" label="Alerts" badge onPress={() => navigation.navigate("Alerts")} />}
+				right={<HeaderActions />}
 			/>
 
 			<Row style={{ marginTop: space.lg }}>

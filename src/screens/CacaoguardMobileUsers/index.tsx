@@ -34,7 +34,7 @@ const initialsOf = (name: string) =>
     .map((s) => s[0]?.toUpperCase() ?? "")
     .join("");
 
-export default function CacaoguardMobileUsers() {
+export default function CacaoguardMobileUsers({ navigation }: any) {
   const [users, setUsers] = useState<User[]>(INITIAL_USERS);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -108,8 +108,9 @@ export default function CacaoguardMobileUsers() {
   const roleTone: Record<Role, Tone> = { Admin: "accent", Farmer: "success", Technician: "info" };
 
   return (
-    <Screen>
+    <Screen tabs={false}>
       <Header
+        onBack={() => navigation.goBack()}
         title="Users"
         subtitle={`Organization directory · ${users.length} members`}
         right={<Button title="Add user" icon="person-add" size="sm" onPress={handleAddUser} />}

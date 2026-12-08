@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Badge, Button, Card, Field, Header, notify, ProgressBar, Row, Screen, Section, SelectField } from "../../ui";
 import { colors, space, type } from "../../theme";
+import HeaderActions from "../../components/HeaderActions";
 
 export default function CacaoguardMobileFarms({ navigation }: any) {
 	const [farmName, setFarmName] = useState("");
@@ -21,7 +22,7 @@ export default function CacaoguardMobileFarms({ navigation }: any) {
 
 	return (
 		<Screen>
-			<Header title="Farm" subtitle="1 target cacao diagnostic property" />
+			<Header title="Farm" subtitle="1 target cacao diagnostic property" right={<HeaderActions />} />
 
 			<Card style={{ marginTop: space.lg }} onPress={openFarm}>
 				<View style={styles.head}>
