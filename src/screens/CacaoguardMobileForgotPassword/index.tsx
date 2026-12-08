@@ -1,241 +1,92 @@
 // src/screens/CacaoguardMobileForgotPassword/index.tsx
 import React, { useState } from "react";
-import {
-  View,
-  ScrollView,
-  Text,
-  Image,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  Platform,
-} from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 
+import { Button, Card, Field, IconButton, notify, Screen } from "../../ui";
+import { colors, space, type } from "../../theme";
+
 export default function CacaoguardMobileForgotPassword() {
-  const navigation = useNavigation<any>();
-  const [email, setEmail] = useState("");
+	const navigation = useNavigation<any>();
+	const [email, setEmail] = useState("");
 
-  const notify = (title: string, msg: string) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n\n${msg}`);
-    } else {
-      const { Alert } = require("react-native");
-      Alert.alert(title, msg);
-    }
-  };
+	const handleSendReset = () => {
+		if (!email.trim()) {
+			notify("Missing email", "Please enter your registered email.");
+			return;
+		}
+		notify("Reset link sent", `A reset link was sent to ${email}.`);
+	};
 
-  const handleSendReset = () => {
-    if (!email.trim()) {
-      notify("Missing email", "Please enter your registered email.");
-      return;
-    }
-    notify("Reset link sent", `A reset link was sent to ${email}.`);
-  };
+	// If we can go back in the stack, use it; otherwise navigate to Login.
+	const goBackToLogin = () => {
+		if (navigation.canGoBack()) navigation.goBack();
+		else navigation.navigate("Login");
+	};
 
-  const goBackToLogin = () => {
-    // If we can go back in the stack, use it; otherwise navigate to Login.
-    if (navigation.canGoBack()) {
-      navigation.goBack();
-    } else {
-      navigation.navigate("Login");
-    }
-  };
+	return (
+		<Screen tabs={false}>
+			<View style={styles.top}>
+				<IconButton icon="chevron-back" onPress={goBackToLogin} label="Back to sign in" />
+				<View style={styles.brand}>
+					<Ionicons name="leaf" size={16} color={colors.primary} />
+					<Text style={[type.subtitle, { color: colors.primary }]}>CacaoGuard</Text>
+				</View>
+			</View>
 
-  return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView style={styles.scrollView} keyboardShouldPersistTaps="handled">
-        <View style={styles.row}>
-          <Text style={styles.text}>{"9:41"}</Text>
-          <Image
-            source={{ uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/e0tyjj6h_expires_30_days.png" }}
-            resizeMode="stretch"
-            style={styles.image}
-          />
-        </View>
+			<Card style={styles.card}>
+				<View style={styles.iconWrap}>
+					<Ionicons name="key" size={28} color={colors.primary} />
+				</View>
+				<Text style={[type.title, { textAlign: "center", fontSize: 22 }]}>Reset password</Text>
+				<Text style={[type.small, styles.lead]}>
+					Enter the email on your account and we'll send you a secure link to set a new password.
+				</Text>
 
-        <View style={styles.column}>
-          <View style={styles.row2}>
-            <Image
-              source={{ uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/e2n8gddn_expires_30_days.png" }}
-              resizeMode="stretch"
-              style={styles.image2}
-            />
-            <View style={styles.row3}>
-              <Image
-                source={{ uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/mi298cbc_expires_30_days.png" }}
-                resizeMode="stretch"
-                style={styles.image3}
-              />
-              <Text style={styles.text2}>{"CacaoGuard"}</Text>
-            </View>
-          </View>
+				<Field
+					label="Registered email"
+					icon="mail-outline"
+					placeholder="juan@cacaoguard.com"
+					value={email}
+					onChangeText={setEmail}
+					autoCapitalize="none"
+					keyboardType="email-address"
+					onSubmitEditing={handleSendReset}
+				/>
 
-          <View style={styles.column2}>
-            <View style={styles.column3}>
-              <Text style={styles.text3}>{"Reset Password"}</Text>
-              <Text style={styles.text4}>
-                {"Verify your farm identity and regain secure agricultural diagnostic sweep logs."}
-              </Text>
-            </View>
+				<Button title="Send reset link" icon="paper-plane-outline" onPress={handleSendReset} />
 
-            <Image
-              source={{ uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/j0jveucx_expires_30_days.png" }}
-              resizeMode="stretch"
-              style={styles.image4}
-            />
+				<View style={styles.note}>
+					<Ionicons name="time-outline" size={14} color={colors.textMuted} />
+					<Text style={type.small}>Encrypted links expire in 15 minutes.</Text>
+				</View>
+			</Card>
 
-            <View style={styles.column3}>
-              <Text style={styles.text5}>{"Registered Email"}</Text>
-              <View style={styles.row4}>
-                <Image
-                  source={{ uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/6v8mxyfn_expires_30_days.png" }}
-                  resizeMode="stretch"
-                  style={styles.image5}
-                />
-                <TextInput
-                  placeholder="juan@cacaoguard.com"
-                  value={email}
-                  onChangeText={setEmail}
-                  style={styles.input}
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                />
-              </View>
-            </View>
-
-            <View>
-              <TouchableOpacity onPress={handleSendReset} activeOpacity={0.85}>
-                <LinearGradient
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 0, y: 1 }}
-                  colors={["#1D3027", "#72B84A"]}
-                  style={styles.button}
-                >
-                  <Text style={styles.text6}>{"Send Reset Link"}</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-
-              <View style={styles.button2}>
-                <Text style={styles.text7}>
-                  {"Encrypted links expire in 15 minutes."}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        <TouchableOpacity style={styles.buttonRow} onPress={goBackToLogin}>
-          <Image
-            source={{ uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/82vhdzvw_expires_30_days.png" }}
-            resizeMode="stretch"
-            style={styles.image6}
-          />
-          <Text style={styles.text8}>{"Back to Sign In"}</Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </SafeAreaView>
-  );
+			<Pressable onPress={goBackToLogin} style={styles.back}>
+				<Ionicons name="arrow-back" size={16} color={colors.primaryLight} />
+				<Text style={styles.link}>Back to sign in</Text>
+			</Pressable>
+		</Screen>
+	);
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
-  button: {
-    alignItems: "center",
-    borderRadius: 18,
-    paddingVertical: 16,
-    marginBottom: 16,
-  },
-  button2: {
-    alignItems: "center",
-    backgroundColor: "#F4F6F1",
-    borderColor: "#E7DCCF",
-    borderRadius: 18,
-    borderWidth: 1,
-    paddingVertical: 12,
-  },
-  buttonRow: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderColor: "#E7DCCF",
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingVertical: 13,
-    paddingHorizontal: 16,
-    marginLeft: 20,
-    marginBottom: 40,
-  },
-  column: { padding: 20 },
-  column2: {
-    backgroundColor: "#FFFDF8",
-    borderColor: "#E7DCCF",
-    borderRadius: 24,
-    borderWidth: 1,
-    padding: 24,
-  },
-  column3: { marginBottom: 24 },
-  image: { width: 71, height: 17 },
-  image2: { borderRadius: 16, width: 32, height: 32, marginRight: 12 },
-  image3: { borderRadius: 999, width: 24, height: 24, marginRight: 8 },
-  image4: { borderRadius: 20, height: 120, marginBottom: 24 },
-  image5: {
-    borderRadius: 18,
-    width: 16,
-    height: 16,
-    marginLeft: 16,
-    marginRight: 10,
-  },
-  image6: { borderRadius: 999, width: 16, height: 16, marginRight: 8 },
-  input: {
-    color: "#1D3027",
-    fontSize: 15,
-    marginRight: 4,
-    flex: 1,
-    paddingVertical: 14,
-  },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 13,
-    paddingHorizontal: 24,
-  },
-  row2: { flexDirection: "row", alignItems: "center", marginBottom: 24 },
-  row3: { flexDirection: "row", alignItems: "center" },
-  row4: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#F4F6F1",
-    borderColor: "#E7DCCF",
-    borderRadius: 18,
-    borderWidth: 1,
-  },
-  scrollView: {
-    flex: 1,
-    backgroundColor: "#F4F6F1",
-    borderRadius: 44,
-    paddingBottom: 160,
-  },
-  text: { color: "#29483A", fontSize: 14, fontWeight: "bold" },
-  text2: { color: "#1D3027", fontSize: 16, fontWeight: "bold" },
-  text3: {
-    color: "#1D3027",
-    fontSize: 28,
-    fontWeight: "bold",
-    marginBottom: 8,
-  },
-  text4: { color: "#617169", fontSize: 14 },
-  text5: {
-    color: "#1D3027",
-    fontSize: 11,
-    fontWeight: "bold",
-    marginBottom: 6,
-  },
-  text6: { color: "#FFFFFF", fontSize: 16, fontWeight: "bold" },
-  text7: { color: "#617169", fontSize: 13 },
-  text8: { color: "#1D3027", fontSize: 14, fontWeight: "bold" },
+	top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space.md },
+	brand: { flexDirection: "row", alignItems: "center", gap: 6 },
+	card: { marginTop: 40, padding: space.xl },
+	iconWrap: {
+		alignSelf: "center",
+		width: 64,
+		height: 64,
+		borderRadius: 22,
+		backgroundColor: colors.primarySoft,
+		alignItems: "center",
+		justifyContent: "center",
+		marginBottom: space.lg,
+	},
+	lead: { textAlign: "center", fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: space.xl },
+	note: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: space.md },
+	back: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: space.xl },
+	link: { color: colors.primaryLight, fontSize: 14, fontWeight: "700" },
 });

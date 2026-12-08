@@ -3,15 +3,17 @@ import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BACKEND_URL } from "../config";
 import { LiveFeed } from "../hooks/useLiveFeed";
+import { colors, radius, shadow } from "../theme";
 
 const C = {
-	dark: "#1D3027",
-	muted: "#617169",
-	card: "#FFFDF8",
-	border: "#DCE5DD",
-	healthy: "#4F875E",
-	danger: "#D96B4A",
-	brown: "#B46A3C",
+	dark: colors.text,
+	muted: colors.textMuted,
+	card: colors.surface,
+	border: colors.border,
+	bg: colors.surfaceAlt,
+	healthy: colors.success,
+	danger: colors.danger,
+	brown: colors.accent,
 };
 
 const fmt = (v: number | null | undefined, digits = 0, unit = "") =>
@@ -46,10 +48,11 @@ export default function LiveDroneFeed({ feed }: { feed: LiveFeed }) {
 		<View style={styles.card}>
 			<View style={styles.header}>
 				<View style={styles.row}>
-					<Ionicons name="airplane-outline" size={16} color={C.dark} />
+					<View style={styles.titleIcon}><Ionicons name="airplane" size={14} color={colors.primary} /></View>
 					<Text style={styles.title}>{status?.source === "pi" || !status ? "UAV camera" : `Test source: ${status.source}`}</Text>
 				</View>
 				<View style={[styles.badge, { backgroundColor: videoLive ? C.danger : C.muted }]}>
+					<View style={styles.badgeDot} />
 					<Text style={styles.badgeText}>{videoLive ? "LIVE" : "OFFLINE"}</Text>
 				</View>
 			</View>
@@ -73,7 +76,7 @@ export default function LiveDroneFeed({ feed }: { feed: LiveFeed }) {
 								<Text style={styles.chipText}>No model loaded</Text>
 							</View>
 						) : detections.length === 0 ? (
-							<View style={[styles.chip, { backgroundColor: "rgba(29,48,39,0.75)" }]}>
+							<View style={[styles.chip, { backgroundColor: "rgba(20,40,31,0.75)" }]}>
 								<Ionicons name="scan-outline" size={14} color="#fff" />
 								<Text style={styles.chipText}>Scanning…</Text>
 							</View>
@@ -127,25 +130,27 @@ const styles = StyleSheet.create({
 	card: {
 		backgroundColor: C.card,
 		borderColor: C.border,
-		borderRadius: 20,
+		borderRadius: radius.lg,
 		borderWidth: 1,
-		padding: 14,
+		padding: 16,
 		marginTop: 16,
-		marginHorizontal: 20,
+		...shadow.card,
 	},
 	header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
-	row: { flexDirection: "row", alignItems: "center", gap: 6 },
-	title: { color: C.dark, fontSize: 14, fontWeight: "bold" },
-	badge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+	row: { flexDirection: "row", alignItems: "center", gap: 8 },
+	titleIcon: { width: 26, height: 26, borderRadius: 8, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
+	title: { color: C.dark, fontSize: 15, fontWeight: "700" },
+	badge: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+	badgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#fff" },
 	badgeText: { color: "#fff", fontSize: 11, fontWeight: "bold", letterSpacing: 0.5 },
-	video: { width: "100%", borderRadius: 16, overflow: "hidden", backgroundColor: C.dark },
+	video: { width: "100%", borderRadius: 14, overflow: "hidden", backgroundColor: C.dark },
 	placeholder: { flex: 1, alignItems: "center", justifyContent: "center", padding: 16, gap: 6 },
 	placeholderTitle: { color: "#fff", fontSize: 14, fontWeight: "bold", textAlign: "center" },
 	placeholderText: { color: "#E7D8C6", fontSize: 12, textAlign: "center" },
 	chipWrap: { position: "absolute", top: 10, left: 10 },
 	chip: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
 	chipText: { color: "#fff", fontSize: 12, fontWeight: "bold" },
-	hud: { flexDirection: "row", marginTop: 10, backgroundColor: "#F4F6F1", borderRadius: 12, paddingVertical: 8 },
+	hud: { flexDirection: "row", marginTop: 12, backgroundColor: C.bg, borderRadius: 12, paddingVertical: 10, borderWidth: 1, borderColor: C.border },
 	hudItem: { flex: 1, alignItems: "center" },
 	hudLabel: { color: C.muted, fontSize: 10 },
 	hudValue: { color: C.dark, fontSize: 12, fontWeight: "bold", marginTop: 2 },

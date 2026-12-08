@@ -1,18 +1,9 @@
 // src/screens/CacaoguardMobileUsers/index.tsx
 import React, { useState } from "react";
-import {
-  View,
-  ScrollView,
-  Text,
-  Image,
-  TouchableOpacity,
-  TextInput,
-  StyleSheet,
-  Platform,
-  Alert,
-} from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Avatar, Badge, Button, Card, confirm, Field, Header, notify, Screen, Section, Segmented } from "../../ui";
+import { colors, space, Tone, type } from "../../theme";
 
 type Role = "Admin" | "Farmer" | "Technician";
 
@@ -51,14 +42,6 @@ export default function CacaoguardMobileUsers() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("Admin");
-
-  const notify = (title: string, msg: string) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n\n${msg}`);
-    } else {
-      Alert.alert(title, msg);
-    }
-  };
 
   const resetForm = () => {
     setEditingId(null);
@@ -116,320 +99,134 @@ export default function CacaoguardMobileUsers() {
   };
 
   const handleDelete = (u: User) => {
-    const doDelete = () => {
+    confirm("Delete user", `Remove ${u.name} from the directory?`, "Delete", () => {
       setUsers((prev) => prev.filter((x) => x.id !== u.id));
       if (editingId === u.id) resetForm();
-    };
-
-    if (Platform.OS === "web") {
-      if (window.confirm(`Delete ${u.name}?`)) doDelete();
-    } else {
-      Alert.alert("Delete user", `Remove ${u.name} from the directory?`, [
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: doDelete },
-      ]);
-    }
+    });
   };
 
+  const roleTone: Record<Role, Tone> = { Admin: "accent", Farmer: "success", Technician: "info" };
+
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={{ paddingBottom: 120 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.column}>
-          {/* Header */}
-          <View style={styles.row}>
-            <Text style={styles.text}>{"9:41"}</Text>
-            <Image
-              source={{ uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/k0tcfagt_expires_30_days.png" }}
-              resizeMode="stretch"
-              style={styles.image}
-            />
+    <Screen>
+      <Header
+        title="Users"
+        subtitle={`Organization directory · ${users.length} members`}
+        right={<Button title="Add user" icon="person-add" size="sm" onPress={handleAddUser} />}
+      />
+
+      <Card style={[{ marginTop: space.lg }, editingId ? { borderColor: colors.primaryLight, borderWidth: 1.5 } : null]}>
+        <View style={styles.formHead}>
+          <View style={styles.formIcon}>
+            <Ionicons name={editingId ? "create" : "person-add"} size={16} color={colors.primary} />
           </View>
-
-          <View style={styles.row2}>
-            <View>
-              <Text style={styles.text2}>{"Users"}</Text>
-              <Text style={styles.text3}>{"Organization directory"}</Text>
-            </View>
-            <TouchableOpacity onPress={handleAddUser} activeOpacity={0.85}>
-              <LinearGradient
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0, y: 1 }}
-                colors={["#173D2C", "#2D7B74"]}
-                style={styles.button}
-              >
-                <Text style={styles.text4}>{"+ Add User"}</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
-
-          {/* Edit / Create form */}
-          <View style={styles.column2}>
-            <View style={styles.row3}>
-              <Text style={styles.text5}>
-                {editingId ? "Edit User Profile" : "New User"}
-              </Text>
-              {editingId && (
-                <TouchableOpacity onPress={resetForm}>
-                  <Text style={styles.text7}>{"Cancel"}</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-
-            <View style={styles.column3}>
-              <View style={styles.column4}>
-                <Text style={styles.text6}>{"Full Name"}</Text>
-                <TextInput
-                  placeholder="Juan Dela Cruz"
-                  value={fullName}
-                  onChangeText={setFullName}
-                  style={styles.input}
-                />
-              </View>
-
-              <View style={styles.column4}>
-                <Text style={styles.text6}>{"Email Address"}</Text>
-                <TextInput
-                  placeholder="juan@cacaoguard.com"
-                  value={email}
-                  onChangeText={setEmail}
-                  style={styles.input}
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                />
-              </View>
-
-              <View>
-                <Text style={styles.text6}>{"System Role"}</Text>
-                <View style={styles.roleRow}>
-                  {ROLES.map((r) => (
-                    <TouchableOpacity
-                      key={r}
-                      style={[
-                        styles.rolePill,
-                        role === r && styles.rolePillActive,
-                      ]}
-                      onPress={() => setRole(r)}
-                    >
-                      <Text
-                        style={
-                          role === r ? styles.rolePillTextActive : styles.rolePillText
-                        }
-                      >
-                        {r}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-            </View>
-
-            <TouchableOpacity style={styles.button2} onPress={handleSave}>
-              <Text style={styles.text8}>
-                {editingId ? "Save Changes" : "Create User"}
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Directory */}
-          <View style={styles.column5}>
-            <Text style={styles.text9}>{"Organization Directory"}</Text>
-            <View style={styles.column6}>
-              {users.map((u) => (
-                <View key={u.id} style={styles.row5}>
-                  <TouchableOpacity
-                    style={styles.avatar}
-                    onPress={() => handleEditUser(u)}
-                  >
-                    <Text style={styles.text8}>{u.initials}</Text>
-                  </TouchableOpacity>
-
-                  <View style={styles.column7}>
-                    <Text style={styles.text10}>{u.name}</Text>
-                    <Text style={styles.text11}>{u.email}</Text>
-                    <View style={styles.row6}>
-                      <View style={styles.view}>
-                        <Text style={styles.text12}>{u.role}</Text>
-                      </View>
-                      <Text style={u.active ? styles.text13 : styles.text16}>
-                        {u.active ? "Active" : "Inactive"}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.row7}>
-                    <TouchableOpacity onPress={() => handleEditUser(u)}>
-                      <Image
-                        source={{ uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/txe73ams_expires_30_days.png" }}
-                        resizeMode="stretch"
-                        style={styles.image4}
-                      />
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={() => handleDelete(u)}>
-                      <Image
-                        source={{ uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/9glr6qt9_expires_30_days.png" }}
-                        resizeMode="stretch"
-                        style={styles.image2}
-                      />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              ))}
-            </View>
-          </View>
+          <Text style={[type.subtitle, { flex: 1 }]}>{editingId ? "Edit user profile" : "New user"}</Text>
+          {editingId ? <Button title="Cancel" variant="ghost" size="sm" onPress={resetForm} /> : null}
         </View>
-      </ScrollView>
-    </SafeAreaView>
+
+        <Field label="Full name" icon="person-outline" placeholder="Juan Dela Cruz" value={fullName} onChangeText={setFullName} />
+        <Field
+          label="Email address"
+          icon="mail-outline"
+          placeholder="juan@cacaoguard.com"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          keyboardType="email-address"
+        />
+        <Text style={[type.label, { color: colors.text, marginBottom: 8 }]}>System role</Text>
+        <Segmented
+          options={ROLES.map((r) => ({ key: r, label: r }))}
+          value={role}
+          onChange={setRole}
+          style={{ marginBottom: space.lg }}
+        />
+        <Button title={editingId ? "Save changes" : "Create user"} icon="checkmark" onPress={handleSave} />
+      </Card>
+
+      <Section title="Organization directory">
+        <Card style={{ paddingVertical: 4 }}>
+          {users.map((u, i) => (
+            <Pressable
+              key={u.id}
+              onPress={() => handleEditUser(u)}
+              style={({ pressed }) => [
+                styles.user,
+                i === users.length - 1 && { borderBottomWidth: 0 },
+                (pressed || editingId === u.id) && { backgroundColor: colors.surfaceAlt },
+              ]}
+            >
+              <View>
+                <Avatar initials={u.initials} tone={roleTone[u.role]} size={44} />
+                <View style={[styles.presence, { backgroundColor: u.active ? colors.success : colors.borderStrong }]} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[type.body, { fontWeight: "700" }]} numberOfLines={1}>{u.name}</Text>
+                <Text style={type.small} numberOfLines={1}>{u.email}</Text>
+                <View style={styles.userMeta}>
+                  <Badge label={u.role} tone={roleTone[u.role]} />
+                  <Text style={[type.small, { color: u.active ? colors.success : colors.textSubtle, fontWeight: "600" }]}>
+                    {u.active ? "Active" : "Inactive"}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.actions}>
+                <Pressable onPress={() => handleEditUser(u)} hitSlop={6} style={styles.action} accessibilityLabel={`Edit ${u.name}`}>
+                  <Ionicons name="create-outline" size={17} color={colors.primary} />
+                </Pressable>
+                <Pressable
+                  onPress={() => handleDelete(u)}
+                  hitSlop={6}
+                  style={[styles.action, { backgroundColor: colors.dangerSoft }]}
+                  accessibilityLabel={`Delete ${u.name}`}
+                >
+                  <Ionicons name="trash-outline" size={17} color={colors.danger} />
+                </Pressable>
+              </View>
+            </Pressable>
+          ))}
+        </Card>
+      </Section>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
-  button: {
-    borderRadius: 999,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-  },
-  button2: {
-    alignItems: "center",
-    backgroundColor: "#173D2C",
-    borderRadius: 16,
-    paddingVertical: 12,
-  },
-  column: { marginBottom: 8 },
-  column2: {
-    backgroundColor: "#FFFDF8",
-    borderColor: "#DCE5DD",
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 20,
-    margin: 20,
-    shadowColor: "#2C35300D",
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  column3: { marginBottom: 16 },
-  column4: { marginBottom: 12 },
-  column5: { paddingRight: 20 },
-  column6: { marginLeft: 20 },
-  column7: { flex: 1, marginRight: 12 },
-  image: { width: 71, height: 17 },
-  image2: { width: 16, height: 16 },
-  image4: { borderRadius: 11, width: 40, height: 22, marginRight: 10 },
-  input: {
-    color: "#1D3027",
-    fontSize: 13,
-    backgroundColor: "#F4F6F1",
-    borderColor: "#DCE5DD",
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 12,
-  },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 13,
-    paddingHorizontal: 24,
-  },
-  row2: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-  },
-  row3: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  row5: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFFDF8",
-    borderColor: "#DCE5DD",
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 14,
-    marginBottom: 8,
-  },
-  row6: { flexDirection: "row", alignItems: "center", paddingVertical: 4 },
-  row7: { flexDirection: "row", alignItems: "center" },
-  roleRow: {
-    flexDirection: "row",
-    backgroundColor: "#F4F6F1",
-    borderColor: "#DCE5DD",
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 3,
-  },
-  rolePill: {
-    flex: 1,
-    alignItems: "center",
-    borderRadius: 999,
-    paddingVertical: 9,
-  },
-  rolePillActive: { backgroundColor: "#173D2C" },
-  rolePillText: { color: "#617169", fontSize: 12, fontWeight: "bold" },
-  rolePillTextActive: { color: "#FFFFFF", fontSize: 12, fontWeight: "bold" },
-  avatar: {
-    backgroundColor: "#2D7B74",
-    borderRadius: 20,
-    padding: 11,
-    marginRight: 12,
-    minWidth: 42,
+  formHead: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: space.lg },
+  formIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    backgroundColor: colors.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  scrollView: { flex: 1, backgroundColor: "#F4F6F1", borderRadius: 44 },
-  text: { color: "#1D3027", fontSize: 14, fontWeight: "bold" },
-  text2: {
-    color: "#1D3027",
-    fontSize: 28,
-    fontWeight: "bold",
-    marginBottom: 2,
-    marginRight: 49,
+  user: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
-  text3: { color: "#617169", fontSize: 12 },
-  text4: { color: "#FFFDF8", fontSize: 12, fontWeight: "bold" },
-  text5: { color: "#1D3027", fontSize: 16, fontWeight: "bold" },
-  text6: {
-    color: "#1D3027",
-    fontSize: 11,
-    fontWeight: "bold",
-    marginBottom: 6,
+  presence: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: colors.surface,
   },
-  text7: { color: "#2D7B74", fontSize: 13, fontWeight: "bold" },
-  text8: { color: "#FFFDF8", fontSize: 13, fontWeight: "bold" },
-  text9: {
-    color: "#1D3027",
-    fontSize: 16,
-    fontWeight: "bold",
-    marginBottom: 12,
-    marginLeft: 20,
-  },
-  text10: {
-    color: "#1D3027",
-    fontSize: 14,
-    fontWeight: "bold",
-    marginBottom: 2,
-  },
-  text11: { color: "#617169", fontSize: 11, marginBottom: 2 },
-  text12: { color: "#617169", fontSize: 9, fontWeight: "bold" },
-  text13: { color: "#5A7A3F", fontSize: 10, fontWeight: "bold" },
-  text16: { color: "#617169", fontSize: 10, fontWeight: "bold" },
-  view: {
-    backgroundColor: "#DCE5DD",
-    borderRadius: 999,
-    paddingVertical: 2,
-    paddingHorizontal: 6,
-    marginRight: 6,
+  userMeta: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 },
+  actions: { flexDirection: "row", gap: 6 },
+  action: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: colors.primarySoft,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

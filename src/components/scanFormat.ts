@@ -1,16 +1,17 @@
 import { ScanSummary } from "../services/api";
+import { colors } from "../theme";
 
 export const COLORS = {
-	dark: "#1D3027",
-	muted: "#617169",
-	card: "#FFFDF8",
-	border: "#DCE5DD",
-	bg: "#F4F6F1",
-	healthy: "#4F875E",
-	healthyBg: "#E3EFE5",
-	danger: "#D96B4A",
-	dangerBg: "#F8E3DC",
-	brown: "#B46A3C",
+	dark: colors.text,
+	muted: colors.textMuted,
+	card: colors.surface,
+	border: colors.border,
+	bg: colors.surfaceAlt,
+	healthy: colors.success,
+	healthyBg: colors.successSoft,
+	danger: colors.danger,
+	dangerBg: colors.dangerSoft,
+	brown: colors.accent,
 };
 
 export function formatDate(t: number) {
@@ -31,7 +32,7 @@ export function healthyPercent(healthy: number, total: number) {
 
 // The status badge for one scan.
 export function scanVerdict(s: Pick<ScanSummary, "active" | "findings" | "unhealthy">) {
-	if (s.active) return { label: "Recording", color: COLORS.brown, bg: "#F3E6DA" };
+	if (s.active) return { label: "Recording", color: COLORS.brown, bg: colors.accentSoft };
 	if (!s.findings) return { label: "No pods found", color: COLORS.muted, bg: COLORS.bg };
 	if (s.unhealthy) return { label: "Unhealthy found", color: COLORS.danger, bg: COLORS.dangerBg };
 	return { label: "Healthy", color: COLORS.healthy, bg: COLORS.healthyBg };

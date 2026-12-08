@@ -1,12 +1,15 @@
 // App.tsx
 import React, { useContext } from "react";
-import { NavigationContainer } from "@react-navigation/native";
+import { View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
 import { AuthContext, AuthProvider } from "./src/context/AuthContext";
+import { colors, shadow } from "./src/theme";
 
 // Admin screens
 import CacaoguardMobileDashboard from "./src/screens/CacaoguardMobileDashboard";
@@ -35,51 +38,68 @@ import CacaoguardMobileForgotPassword from "./src/screens/CacaoguardMobileForgot
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-const floatingTabBarStyle = {
-  position: "absolute" as const,
-  left: 16,
-  right: 16,
-  bottom: 16,
-  height: 72,
-  backgroundColor: "#1D3027",
-  borderRadius: 36,
-  borderTopWidth: 0,
-  paddingTop: 10,
-  paddingBottom: 10,
-  elevation: 10,
-  shadowColor: "#000",
-  shadowOpacity: 0.2,
-  shadowRadius: 12,
-  shadowOffset: { width: 0, height: 6 },
-};
+type IconPair = [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap];
 
-const makeScreenOptions = (icons: Record<string, keyof typeof Ionicons.glyphMap>) =>
-  ({ route }: any) => ({
+// Floating, rounded tab bar that sits above the home indicator. Active tab: filled icon on a light pill.
+function useTabScreenOptions(icons: Record<string, IconPair>) {
+  const insets = useSafeAreaInsets();
+  return ({ route }: any) => ({
     headerShown: false,
     tabBarActiveTintColor: "#FFFFFF",
-    tabBarInactiveTintColor: "#A9B8AE",
-    tabBarStyle: floatingTabBarStyle,
-    tabBarLabelStyle: { fontSize: 10, fontWeight: "600" as const },
-    tabBarIcon: ({ color, focused }: any) => (
-      <Ionicons name={icons[route.name] ?? "ellipse"} size={20} color={color} />
-    ),
+    tabBarInactiveTintColor: colors.textOnDarkMuted,
+    tabBarHideOnKeyboard: true,
+    tabBarStyle: {
+      position: "absolute" as const,
+      left: 12,
+      right: 12,
+      bottom: Math.max(insets.bottom, 12),
+      height: 70,
+      backgroundColor: colors.primaryDark,
+      borderRadius: 35,
+      borderTopWidth: 0,
+      paddingTop: 7,
+      paddingBottom: 9,
+      paddingHorizontal: 6,
+      ...shadow.floating,
+    },
+    tabBarItemStyle: { paddingVertical: 0 },
+    tabBarLabelStyle: { fontSize: 10, lineHeight: 14, fontWeight: "700" as const, marginTop: 2 },
+    tabBarAllowFontScaling: false,
+    tabBarIcon: ({ focused }: any) => {
+      const [filled, outline] = icons[route.name] ?? ["ellipse", "ellipse-outline"];
+      return (
+        <View
+          style={{
+            width: 40,
+            height: 26,
+            borderRadius: 13,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: focused ? colors.primarySoft : "transparent",
+          }}
+        >
+          <Ionicons name={focused ? filled : outline} size={18} color={focused ? colors.primary : colors.textOnDarkMuted} />
+        </View>
+      );
+    },
   });
+}
 
 // ---------------- ADMIN TABS ----------------
 // 7 tabs: Dashboard, Monitor, Farm, Reports, Users, Alerts, Profile
-const AdminTabNavigator = () => (
-  <Tab.Navigator
-    screenOptions={makeScreenOptions({
-      Dashboard: "grid",
-      Monitor: "pulse",
-      Farm: "leaf",
-      Reports: "document-text",
-      Users: "people",
-      Alerts: "notifications",
-      Profile: "person-circle",
-    })}
-  >
-    <Tab.Screen name="Dashboard" component={CacaoguardMobileDashboard} />
+const AdminTabNavigator = () => {
+  const screenOptions = useTabScreenOptions({
+    Dashboard: ["grid", "grid-outline"],
+    Monitor: ["videocam", "videocam-outline"],
+    Farm: ["leaf", "leaf-outline"],
+    Reports: ["document-text", "document-text-outline"],
+    Users: ["people", "people-outline"],
+    Alerts: ["notifications", "notifications-outline"],
+    Profile: ["person-circle", "person-circle-outline"],
+  });
+  return (
+  <Tab.Navigator id="AdminTabs" screenOptions={screenOptions}>
+    <Tab.Screen name="Dashboard" component={CacaoguardMobileDashboard} options={{ tabBarLabel: "Home" }} />
     <Tab.Screen name="Monitor" component={CacaoguardMobileMonitoring} />
     <Tab.Screen name="Farm" component={CacaoguardMobileFarms} />
     <Tab.Screen name="Reports" component={CacaoguardMobileReports} />
@@ -91,19 +111,20 @@ const AdminTabNavigator = () => (
       options={{ tabBarLabel: "Profile" }}
     />
   </Tab.Navigator>
-);
+  );
+};
 
 // ---------------- FARMER TABS ----------------
-const FarmerTabNavigator = () => (
-  <Tab.Navigator
-    screenOptions={makeScreenOptions({
-      FarmerDashboard: "grid",
-      MyFarm: "leaf",
-      History: "time",
-      Alerts: "notifications",
-      Profile: "person-circle",
-    })}
-  >
+const FarmerTabNavigator = () => {
+  const screenOptions = useTabScreenOptions({
+    FarmerDashboard: ["grid", "grid-outline"],
+    MyFarm: ["leaf", "leaf-outline"],
+    History: ["time", "time-outline"],
+    Alerts: ["notifications", "notifications-outline"],
+    Profile: ["person-circle", "person-circle-outline"],
+  });
+  return (
+  <Tab.Navigator id="FarmerTabs" screenOptions={screenOptions}>
     <Tab.Screen
       name="FarmerDashboard"
       component={CacaoguardMobileFarmerDashboard}
@@ -122,7 +143,11 @@ const FarmerTabNavigator = () => (
     <Tab.Screen
       name="Alerts"
       component={CacaoguardMobileFarmerAlerts}
-      options={{ tabBarLabel: "Alerts", tabBarBadge: 2 }}
+      options={{
+        tabBarLabel: "Alerts",
+        tabBarBadge: 2,
+        tabBarBadgeStyle: { backgroundColor: colors.danger, fontSize: 10, fontWeight: "700" },
+      }}
     />
     <Tab.Screen
       name="Profile"
@@ -130,7 +155,8 @@ const FarmerTabNavigator = () => (
       options={{ tabBarLabel: "Profile" }}
     />
   </Tab.Navigator>
-);
+  );
+};
 
 // ---------------- ROOT NAVIGATOR ----------------
 function RootNavigator() {
@@ -138,7 +164,11 @@ function RootNavigator() {
   const navKey = userRole ?? "logged-out";
 
   return (
-    <Stack.Navigator key={navKey} screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      id="Root"
+      key={navKey}
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: "slide_from_right" }}
+    >
       {userRole === null ? (
         <>
           <Stack.Screen name="Login" component={CacaoguardMobileLogin} />
@@ -165,12 +195,18 @@ function RootNavigator() {
   );
 }
 
+const navTheme = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, background: colors.bg, primary: colors.primary, card: colors.surface, text: colors.text },
+};
+
 // ---------------- APP ----------------
 export default function App() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <NavigationContainer>
+        <NavigationContainer theme={navTheme}>
+          <StatusBar style="dark" />
           <RootNavigator />
         </NavigationContainer>
       </AuthProvider>

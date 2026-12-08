@@ -2,16 +2,17 @@ import React, { useState } from "react";
 import { ActivityIndicator, Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LiveFeed } from "../hooks/useLiveFeed";
+import { colors, radius, shadow } from "../theme";
 import { api } from "../services/api";
 
 const C = {
-	dark: "#1D3027",
-	muted: "#617169",
-	card: "#FFFDF8",
-	border: "#DCE5DD",
-	bg: "#F4F6F1",
-	healthy: "#4F875E",
-	danger: "#D96B4A",
+	dark: colors.text,
+	muted: colors.textMuted,
+	card: colors.surface,
+	border: colors.border,
+	bg: colors.surfaceAlt,
+	healthy: colors.success,
+	danger: colors.danger,
 };
 
 // Start/stop a scan, live totals of what the model has found, and the latest unhealthy pods with photo and GPS.
@@ -63,7 +64,7 @@ export default function DetectionPanel({ feed, defaultFarm = "" }: { feed: LiveF
 			) : null}
 
 			<TouchableOpacity
-				style={[styles.button, { backgroundColor: scan ? C.danger : C.dark, opacity: !connected || busy ? 0.5 : 1 }]}
+				style={[styles.button, { backgroundColor: scan ? C.danger : colors.primary, opacity: !connected || busy ? 0.5 : 1 }]}
 				disabled={!connected || busy}
 				onPress={toggle}
 			>
@@ -148,14 +149,14 @@ const styles = StyleSheet.create({
 	card: {
 		backgroundColor: C.card,
 		borderColor: C.border,
-		borderRadius: 20,
+		borderRadius: radius.lg,
 		borderWidth: 1,
-		padding: 14,
+		padding: 16,
 		marginTop: 16,
-		marginHorizontal: 20,
+		...shadow.card,
 	},
 	header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
-	title: { color: C.dark, fontSize: 16, fontWeight: "bold" },
+	title: { color: C.dark, fontSize: 16, fontWeight: "700" },
 	subtitle: { color: C.dark, fontSize: 14, fontWeight: "bold", marginBottom: 6 },
 	recording: { flexDirection: "row", alignItems: "center", gap: 6 },
 	dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.danger },
@@ -163,10 +164,10 @@ const styles = StyleSheet.create({
 	input: {
 		borderColor: C.border,
 		borderWidth: 1,
-		borderRadius: 12,
+		borderRadius: radius.md,
 		backgroundColor: C.bg,
-		paddingHorizontal: 12,
-		paddingVertical: 10,
+		paddingHorizontal: 14,
+		paddingVertical: 12,
 		color: C.dark,
 		fontSize: 14,
 		marginBottom: 10,
@@ -176,15 +177,15 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "center",
 		gap: 6,
-		borderRadius: 14,
-		paddingVertical: 12,
+		borderRadius: radius.md,
+		paddingVertical: 14,
 	},
-	buttonText: { color: "#fff", fontSize: 14, fontWeight: "bold" },
+	buttonText: { color: "#fff", fontSize: 15, fontWeight: "700" },
 	error: { color: C.danger, fontSize: 12, marginTop: 6 },
 	muted: { color: C.muted, fontSize: 12 },
-	stats: { flexDirection: "row", marginTop: 14, backgroundColor: C.bg, borderRadius: 12, paddingVertical: 10 },
+	stats: { flexDirection: "row", marginTop: 14, backgroundColor: C.bg, borderRadius: 12, paddingVertical: 12, borderWidth: 1, borderColor: C.border },
 	stat: { flex: 1, alignItems: "center" },
-	statValue: { fontSize: 18, fontWeight: "bold" },
+	statValue: { fontSize: 20, fontWeight: "800" },
 	statLabel: { color: C.muted, fontSize: 11, marginTop: 2 },
 	classes: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
 	classPill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BACKEND_URL } from "../config";
+import { colors, shadow } from "../theme";
 import { ScanSummary } from "../services/api";
 import { COLORS as C, formatDate, formatDuration, healthyPercent, scanVerdict } from "./scanFormat";
 
@@ -75,7 +76,7 @@ export default function ScanHistory({ scans, loading, error, onOpen }: Props) {
 					<TouchableOpacity
 						key={f.key}
 						onPress={() => setFilter(f.key)}
-						style={[styles.pill, filter === f.key && { backgroundColor: C.dark, borderColor: C.dark }]}
+						style={[styles.pill, filter === f.key && { backgroundColor: colors.primary, borderColor: colors.primary }]}
 					>
 						<Text style={[styles.pillText, filter === f.key && { color: "#fff" }]}>{f.label}</Text>
 					</TouchableOpacity>
@@ -151,7 +152,6 @@ const styles = StyleSheet.create({
 	errorBox: {
 		flexDirection: "row",
 		gap: 10,
-		marginHorizontal: 20,
 		marginTop: 16,
 		padding: 12,
 		borderRadius: 16,
@@ -160,31 +160,31 @@ const styles = StyleSheet.create({
 	errorTitle: { color: C.danger, fontWeight: "bold", fontSize: 14, marginBottom: 2 },
 	tiles: {
 		flexDirection: "row",
-		marginHorizontal: 20,
 		marginTop: 16,
 		backgroundColor: C.card,
 		borderColor: C.border,
 		borderWidth: 1,
 		borderRadius: 20,
-		paddingVertical: 14,
+		paddingVertical: 16,
+		...shadow.card,
 	},
 	tile: { flex: 1, alignItems: "center" },
-	tileValue: { fontSize: 20, fontWeight: "bold" },
+	tileValue: { fontSize: 22, fontWeight: "800" },
 	tileLabel: { color: C.muted, fontSize: 11, marginTop: 2 },
-	overall: { marginHorizontal: 20, marginTop: 12 },
-	filters: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginHorizontal: 20, marginTop: 16 },
-	pill: { borderWidth: 1, borderColor: C.border, backgroundColor: C.card, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
+	overall: { marginTop: 12 },
+	filters: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 16 },
+	pill: { borderWidth: 1, borderColor: C.border, backgroundColor: C.card, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
 	pillText: { color: C.dark, fontSize: 13, fontWeight: "600" },
-	heading: { color: C.dark, fontSize: 18, fontWeight: "bold", marginHorizontal: 20, marginTop: 20, marginBottom: 4 },
-	empty: { alignItems: "center", gap: 8, padding: 30, marginHorizontal: 20 },
+	heading: { color: C.dark, fontSize: 18, fontWeight: "700", marginTop: 28, marginBottom: 4 },
+	empty: { alignItems: "center", gap: 8, padding: 30 },
 	card: {
 		backgroundColor: C.card,
 		borderColor: C.border,
 		borderWidth: 1,
 		borderRadius: 20,
-		padding: 14,
-		marginHorizontal: 20,
+		padding: 16,
 		marginTop: 12,
+		...shadow.card,
 	},
 	cardTitle: { color: C.dark, fontSize: 16, fontWeight: "bold", marginBottom: 2 },
 	rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
@@ -193,6 +193,6 @@ const styles = StyleSheet.create({
 	label: { color: C.muted, fontSize: 13 },
 	value: { color: C.dark, fontSize: 13, fontWeight: "bold" },
 	muted: { color: C.muted, fontSize: 12 },
-	bar: { height: 6, borderRadius: 3, overflow: "hidden", marginTop: 6 },
-	barFill: { height: 6, backgroundColor: C.healthy },
+	bar: { height: 8, borderRadius: 4, overflow: "hidden", marginTop: 6 },
+	barFill: { height: 8, borderRadius: 4, backgroundColor: C.healthy },
 });

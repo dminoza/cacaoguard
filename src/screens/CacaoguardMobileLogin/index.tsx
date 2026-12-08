@@ -1,258 +1,131 @@
 // src/screens/CacaoguardMobileLogin/index.tsx
-import React, { useState, useContext } from "react";
-import {
-  View,
-  ScrollView,
-  Text,
-  Image,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  Platform,
-} from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useContext, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 
 import { AuthContext } from "../../context/AuthContext";
+import AuthHero from "../../components/AuthHero";
+import { Button, Card, Field, notify, Screen } from "../../ui";
+import { colors, space, type } from "../../theme";
+
+const DEMO = [
+	{ role: "Admin", email: "admin@cacaoguard.ph", icon: "shield-checkmark" as const },
+	{ role: "Farmer", email: "farmer@cacaoguard.ph", icon: "leaf" as const },
+];
 
 export default function CacaoguardMobileLogin() {
-  const navigation = useNavigation<any>();
-  const { setUserRole } = useContext(AuthContext);
+	const navigation = useNavigation<any>();
+	const { setUserRole } = useContext(AuthContext);
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+	const [email, setEmail] = useState("");
+	const [password, setPassword] = useState("");
+	const [showPassword, setShowPassword] = useState(false);
 
-  const handleLogin = () => {
-    const cleaned = email.toLowerCase().trim();
+	const handleLogin = () => {
+		const cleaned = email.toLowerCase().trim();
+		if (cleaned === "admin@cacaoguard.ph") {
+			setUserRole("admin");
+		} else if (cleaned === "farmer@cacaoguard.ph") {
+			setUserRole("farmer");
+		} else {
+			notify("Login failed", "Invalid credentials. Try admin@cacaoguard.ph or farmer@cacaoguard.ph");
+		}
+	};
 
-    if (cleaned === "admin@cacaoguard.ph") {
-      setUserRole("admin");
-    } else if (cleaned === "farmer@cacaoguard.ph") {
-      setUserRole("farmer");
-    } else {
-      const msg = `Invalid credentials. Try admin@cacaoguard.ph or farmer@cacaoguard.ph`;
-      if (Platform.OS === "web") {
-        window.alert(msg);
-      } else {
-        const { Alert } = require("react-native");
-        Alert.alert("Login failed", msg);
-      }
-    }
-  };
+	return (
+		<Screen tabs={false}>
+			<AuthHero />
 
-  const goToSignup = () => navigation.navigate("Signup");
-  const goToForgot = () => navigation.navigate("ForgotPassword");
+			<Card style={styles.form}>
+				<Text style={type.title}>Welcome back</Text>
+				<Text style={[type.small, { fontSize: 14, marginTop: 4, marginBottom: space.xl }]}>
+					Sign in to monitor Initao Cacao Farm.
+				</Text>
 
-  return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView style={styles.scrollView} keyboardShouldPersistTaps="handled">
-        <View style={styles.row}>
-          <Text style={styles.text}>{"9:41"}</Text>
-          <Image
-            source={{ uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/lbto3tdp_expires_30_days.png" }}
-            resizeMode="stretch"
-            style={styles.image}
-          />
-        </View>
+				<Field
+					label="Email address"
+					icon="mail-outline"
+					placeholder="farmer@cacaoguard.ph"
+					value={email}
+					onChangeText={setEmail}
+					autoCapitalize="none"
+					autoComplete="email"
+					keyboardType="email-address"
+					returnKeyType="next"
+				/>
 
-        <Image
-          source={{ uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/xqpz474r_expires_30_days.png" }}
-          resizeMode="stretch"
-          style={styles.image2}
-        />
+				<View style={styles.pwLabelRow}>
+					<Text style={styles.label}>Password</Text>
+					<Pressable onPress={() => navigation.navigate("ForgotPassword")} hitSlop={8}>
+						<Text style={styles.link}>Forgot password?</Text>
+					</Pressable>
+				</View>
+				<Field
+					icon="lock-closed-outline"
+					placeholder="Enter your password"
+					value={password}
+					onChangeText={setPassword}
+					secureTextEntry={!showPassword}
+					autoCapitalize="none"
+					returnKeyType="go"
+					onSubmitEditing={handleLogin}
+					right={
+						<Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8} accessibilityLabel="Show password">
+							<Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={18} color={colors.textSubtle} />
+						</Pressable>
+					}
+				/>
 
-        <View style={styles.column}>
-          <View style={styles.column2}>
-            <View style={styles.column3}>
-              <Text style={styles.text2}>{"Welcome Back"}</Text>
-              <Text style={styles.text3}>{"Sign in to monitor Initao Cacao Farm."}</Text>
-            </View>
+				<Button title="Sign in to dashboard" icon="log-in-outline" onPress={handleLogin} />
 
-            <View style={styles.column3}>
-              <View style={styles.column4}>
-                <Text style={styles.text4}>{"Email Address"}</Text>
-                <View style={styles.row2}>
-                  <Image
-                    source={{ uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/7s9ekeeo_expires_30_days.png" }}
-                    resizeMode="stretch"
-                    style={styles.image3}
-                  />
-                  <TextInput
-                    placeholder="farmer@cacaoguard.ph"
-                    value={email}
-                    onChangeText={setEmail}
-                    style={styles.input}
-                    autoCapitalize="none"
-                    keyboardType="email-address"
-                  />
-                </View>
-              </View>
+				<Pressable onPress={() => navigation.navigate("Signup")} style={styles.switch}>
+					<Text style={type.small}>
+						Don't have an account? <Text style={styles.link}>Sign up</Text>
+					</Text>
+				</Pressable>
+			</Card>
 
-              <View>
-                <View style={styles.row3}>
-                  <Text style={styles.text5}>{"Password"}</Text>
-                  <TouchableOpacity onPress={goToForgot}>
-                    <Text style={styles.text6}>{"Forgot?"}</Text>
-                  </TouchableOpacity>
-                </View>
-                <View style={styles.row2}>
-                  <Image
-                    source={{ uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/is7dwksa_expires_30_days.png" }}
-                    resizeMode="stretch"
-                    style={styles.image3}
-                  />
-                  <TextInput
-                    placeholder="••••••••••••"
-                    value={password}
-                    onChangeText={setPassword}
-                    secureTextEntry
-                    style={styles.input}
-                    autoCapitalize="none"
-                  />
-                  <Image
-                    source={{ uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/jf1s5hw0_expires_30_days.png" }}
-                    resizeMode="stretch"
-                    style={[styles.image5, { marginRight: 16 }]}
-                  />
-                </View>
-              </View>
-            </View>
-
-            <View>
-              <TouchableOpacity onPress={handleLogin} activeOpacity={0.85}>
-                <LinearGradient
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 0, y: 1 }}
-                  colors={["#1D3027", "#72B84A"]}
-                  style={styles.button}
-                >
-                  <Text style={styles.text8}>{"Sign In to Dashboard"}</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-
-              <TouchableOpacity onPress={goToSignup} style={styles.view}>
-                <Text style={styles.text9}>{"Don't have an account? Sign Up"}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <View style={styles.column5}>
-            <View style={styles.row5}>
-              <Image
-                source={{ uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/5pN02KiAxF/7k2wta3w_expires_30_days.png" }}
-                resizeMode="stretch"
-                style={styles.image6}
-              />
-              <Text style={styles.text10}>{"DEMO CREDENTIALS"}</Text>
-            </View>
-            <View style={styles.column6}>
-              <Text style={styles.text11}>{"Admin: admin@cacaoguard.ph"}</Text>
-              <Text style={styles.text12}>{"Farmer: farmer@cacaoguard.ph"}</Text>
-            </View>
-          </View>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
-  );
+			<View style={styles.demo}>
+				<View style={styles.demoHead}>
+					<Ionicons name="information-circle" size={16} color={colors.accent} />
+					<Text style={[type.overline, { color: colors.accent }]}>Demo credentials · tap to fill</Text>
+				</View>
+				{DEMO.map((d) => (
+					<Pressable key={d.role} onPress={() => setEmail(d.email)} style={({ pressed }) => [styles.demoRow, pressed && { opacity: 0.7 }]}>
+						<Ionicons name={d.icon} size={16} color={colors.primary} />
+						<Text style={[type.body, { fontWeight: "700", width: 56 }]}>{d.role}</Text>
+						<Text style={[type.body, { color: colors.textMuted, flex: 1 }]}>{d.email}</Text>
+						<Ionicons name="arrow-forward" size={14} color={colors.textSubtle} />
+					</Pressable>
+				))}
+			</View>
+		</Screen>
+	);
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
-  button: {
-    alignItems: "center",
-    borderRadius: 18,
-    paddingVertical: 16,
-    marginBottom: 12,
-    width: "100%",
-  },
-  column: { padding: 20 },
-  column2: {
-    backgroundColor: "#FFFDF8",
-    borderColor: "#E7DCCF",
-    borderRadius: 24,
-    borderWidth: 1,
-    padding: 24,
-    marginBottom: 16,
-  },
-  column3: { marginBottom: 20 },
-  column4: { marginBottom: 14 },
-  column5: {
-    backgroundColor: "#F4F6F1",
-    borderColor: "#D3A94D",
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingVertical: 16,
-    paddingRight: 16,
-  },
-  column6: { marginLeft: 16 },
-  image: { width: 71, height: 17 },
-  image2: { borderRadius: 28, height: 280 },
-  image3: {
-    borderRadius: 18,
-    width: 16,
-    height: 16,
-    marginLeft: 16,
-    marginRight: 10,
-  },
-  image5: { borderRadius: 18, width: 16, height: 16 },
-  image6: { width: 6, height: 6, marginRight: 6 },
-  input: {
-    color: "#1D3027",
-    fontSize: 15,
-    marginRight: 4,
-    flex: 1,
-    paddingVertical: 14,
-  },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 13,
-    paddingHorizontal: 24,
-  },
-  row2: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#F4F6F1",
-    borderColor: "#E7DCCF",
-    borderRadius: 18,
-    borderWidth: 1,
-  },
-  row3: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 6,
-  },
-  row5: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 10,
-    marginLeft: 16,
-  },
-  scrollView: { flex: 1, backgroundColor: "#F4F6F1", borderRadius: 44 },
-  text: { color: "#29483A", fontSize: 14, fontWeight: "bold" },
-  text2: {
-    color: "#1D3027",
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 6,
-  },
-  text3: { color: "#617169", fontSize: 14 },
-  text4: {
-    color: "#1D3027",
-    fontSize: 11,
-    fontWeight: "bold",
-    marginBottom: 6,
-  },
-  text5: { color: "#1D3027", fontSize: 11, fontWeight: "bold" },
-  text6: { color: "#2D7B74", fontSize: 13, fontWeight: "bold" },
-  text8: { color: "#FFFFFF", fontSize: 16, fontWeight: "bold" },
-  text9: { color: "#7A6858", fontSize: 14 },
-  text10: { color: "#617169", fontSize: 11, fontWeight: "bold" },
-  text11: { color: "#1D3027", fontSize: 13, marginBottom: 4 },
-  text12: { color: "#1D3027", fontSize: 13 },
-  view: { alignItems: "center" },
+	form: { marginTop: -24, marginHorizontal: 4, padding: space.xl },
+	pwLabelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
+	label: { ...type.label, color: colors.text },
+	link: { color: colors.primaryLight, fontSize: 13, fontWeight: "700" },
+	switch: { alignItems: "center", marginTop: space.lg },
+	demo: {
+		marginTop: space.xl,
+		backgroundColor: colors.accentSoft,
+		borderRadius: 18,
+		padding: space.lg,
+		gap: 4,
+	},
+	demoHead: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 },
+	demoRow: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 10,
+		backgroundColor: "rgba(255,255,255,0.7)",
+		borderRadius: 12,
+		paddingHorizontal: 12,
+		paddingVertical: 10,
+		marginTop: 4,
+	},
 });
