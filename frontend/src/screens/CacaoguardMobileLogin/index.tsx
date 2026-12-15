@@ -1,37 +1,43 @@
 // src/screens/CacaoguardMobileLogin/index.tsx
+// Sign in with a CacaoGuard account (the same accounts as the web app). Accounts are made by an admin.
 import React, { useContext, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
 
 import { AuthContext } from "../../context/AuthContext";
 import AuthHero from "../../components/AuthHero";
-import { Button, Card, Field, notify, Screen } from "../../ui";
+import { BACKEND_URL } from "../../config";
+import { Button, Card, Field, Screen } from "../../ui";
 import { colors, space, type } from "../../theme";
 
-const DEMO = [
-	{ role: "Admin", email: "admin@cacaoguard.ph", icon: "shield-checkmark" as const },
-	{ role: "Farmer", email: "farmer@cacaoguard.ph", icon: "leaf" as const },
-];
-
 export default function CacaoguardMobileLogin() {
-	const navigation = useNavigation<any>();
-	const { setUserRole } = useContext(AuthContext);
+	const { signIn, authNote } = useContext(AuthContext);
 
-	const [email, setEmail] = useState("");
+	const [username, setUsername] = useState("");
 	const [password, setPassword] = useState("");
 	const [showPassword, setShowPassword] = useState(false);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const [help, setHelp] = useState(false);
 
-	const handleLogin = () => {
-		const cleaned = email.toLowerCase().trim();
-		if (cleaned === "admin@cacaoguard.ph") {
-			setUserRole("admin");
-		} else if (cleaned === "farmer@cacaoguard.ph") {
-			setUserRole("farmer");
-		} else {
-			notify("Login failed", "Invalid credentials. Try admin@cacaoguard.ph or farmer@cacaoguard.ph");
+	const handleLogin = async () => {
+		if (!username.trim() || !password) {
+			setError("Enter your username and password.");
+			return;
+		}
+		setBusy(true);
+		setError(null);
+		try {
+			await signIn(username, password);
+		} catch (e: any) {
+			setError(e?.message || "Sign-in failed");
+			setPassword("");
+		} finally {
+			setBusy(false);
 		}
 	};
+
+	const note = error ?? authNote;
 
 	return (
 		<Screen tabs={false}>
@@ -44,30 +50,27 @@ export default function CacaoguardMobileLogin() {
 				</Text>
 
 				<Field
-					label="Email address"
-					icon="mail-outline"
-					placeholder="farmer@cacaoguard.ph"
-					value={email}
-					onChangeText={setEmail}
+					label="Username"
+					icon="person-outline"
+					placeholder="Your username"
+					value={username}
+					onChangeText={setUsername}
 					autoCapitalize="none"
-					autoComplete="email"
-					keyboardType="email-address"
+					autoCorrect={false}
+					autoComplete="username"
 					returnKeyType="next"
 				/>
 
-				<View style={styles.pwLabelRow}>
-					<Text style={styles.label}>Password</Text>
-					<Pressable onPress={() => navigation.navigate("ForgotPassword")} hitSlop={8}>
-						<Text style={styles.link}>Forgot password?</Text>
-					</Pressable>
-				</View>
 				<Field
+					label="Password"
 					icon="lock-closed-outline"
 					placeholder="Enter your password"
 					value={password}
 					onChangeText={setPassword}
 					secureTextEntry={!showPassword}
 					autoCapitalize="none"
+					autoCorrect={false}
+					autoComplete="current-password"
 					returnKeyType="go"
 					onSubmitEditing={handleLogin}
 					right={
@@ -77,55 +80,33 @@ export default function CacaoguardMobileLogin() {
 					}
 				/>
 
-				<Button title="Sign in to dashboard" icon="log-in-outline" onPress={handleLogin} />
+				{note ? (
+					<View style={[styles.note, { backgroundColor: error ? colors.dangerSoft : colors.warningSoft }]} accessibilityRole="alert">
+						<Ionicons name="alert-circle" size={16} color={error ? colors.danger : colors.warning} />
+						<Text style={[type.small, { color: colors.text, flex: 1 }]}>{note}</Text>
+					</View>
+				) : null}
 
-				<Pressable onPress={() => navigation.navigate("Signup")} style={styles.switch}>
-					<Text style={type.small}>
-						Don't have an account? <Text style={styles.link}>Sign up</Text>
-					</Text>
+				<Button title="Sign in" icon="log-in-outline" onPress={handleLogin} loading={busy} />
+
+				<Pressable onPress={() => setHelp((v) => !v)} style={styles.switch}>
+					<Text style={styles.link}>No account, or forgot your password?</Text>
 				</Pressable>
+				{help ? (
+					<Text style={[type.small, { textAlign: "center", marginTop: space.sm }]}>
+						Ask your CacaoGuard admin. They create accounts and reset passwords from Users, on this app or on the web app.
+					</Text>
+				) : null}
 			</Card>
 
-			<View style={styles.demo}>
-				<View style={styles.demoHead}>
-					<Ionicons name="information-circle" size={16} color={colors.accent} />
-					<Text style={[type.overline, { color: colors.accent }]}>Demo credentials · tap to fill</Text>
-				</View>
-				{DEMO.map((d) => (
-					<Pressable key={d.role} onPress={() => setEmail(d.email)} style={({ pressed }) => [styles.demoRow, pressed && { opacity: 0.7 }]}>
-						<Ionicons name={d.icon} size={16} color={colors.primary} />
-						<Text style={[type.body, { fontWeight: "700", width: 56 }]}>{d.role}</Text>
-						<Text style={[type.body, { color: colors.textMuted, flex: 1 }]}>{d.email}</Text>
-						<Ionicons name="arrow-forward" size={14} color={colors.textSubtle} />
-					</Pressable>
-				))}
-			</View>
+			<Text style={[type.small, { textAlign: "center", marginTop: space.lg, color: colors.textSubtle }]}>Server: {BACKEND_URL}</Text>
 		</Screen>
 	);
 }
 
 const styles = StyleSheet.create({
 	form: { marginTop: -24, marginHorizontal: 4, padding: space.xl },
-	pwLabelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
-	label: { ...type.label, color: colors.text },
 	link: { color: colors.primaryLight, fontSize: 13, fontWeight: "700" },
 	switch: { alignItems: "center", marginTop: space.lg },
-	demo: {
-		marginTop: space.xl,
-		backgroundColor: colors.accentSoft,
-		borderRadius: 18,
-		padding: space.lg,
-		gap: 4,
-	},
-	demoHead: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 },
-	demoRow: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 10,
-		backgroundColor: "rgba(255,255,255,0.7)",
-		borderRadius: 12,
-		paddingHorizontal: 12,
-		paddingVertical: 10,
-		marginTop: 4,
-	},
+	note: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 12, padding: 10, marginBottom: space.md },
 });

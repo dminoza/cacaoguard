@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LiveFeed } from "../hooks/useLiveFeed";
 import { colors, radius, shadow } from "../theme";
 import { api } from "../services/api";
+import { useDrones } from "../context/DroneContext";
 
 const C = {
 	dark: colors.text,
@@ -17,6 +18,7 @@ const C = {
 
 // Start/stop a scan, live totals of what the model has found, and the latest unhealthy pods with photo and GPS.
 export default function DetectionPanel({ feed, defaultFarm = "" }: { feed: LiveFeed; defaultFarm?: string }) {
+	const { droneId } = useDrones();
 	const { connected, message, recentUnhealthy } = feed;
 	const scan = message?.scan ?? null;
 	const totals = scan?.totals;
@@ -29,7 +31,7 @@ export default function DetectionPanel({ feed, defaultFarm = "" }: { feed: LiveF
 		setError(null);
 		try {
 			if (scan) await api.stopScan(scan.id);
-			else await api.startScan(farm);
+			else await api.startScan(farm, droneId);
 		} catch (e: any) {
 			setError(e?.message || "Request failed");
 		} finally {

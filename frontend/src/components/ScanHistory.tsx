@@ -107,6 +107,7 @@ function ScanCard({ scan, onPress }: { scan: ScanSummary; onPress: () => void })
 				<View style={{ flex: 1, paddingRight: 8 }}>
 					<Text style={styles.cardTitle}>{scan.farm || `Scan #${scan.id}`}</Text>
 					<Text style={styles.muted}>
+						{scan.drone_name ? `${scan.drone_name} • ` : ""}
 						{formatDate(scan.started)} • {formatDuration(scan.started, scan.ended)}
 					</Text>
 				</View>

@@ -1,6 +1,6 @@
 // App.tsx
 import React, { useContext } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, useWindowDimensions, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -9,6 +9,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-cont
 import { Ionicons } from "@expo/vector-icons";
 
 import { AuthContext, AuthProvider } from "./src/context/AuthContext";
+import { DroneProvider } from "./src/context/DroneContext";
 import { colors, shadow } from "./src/theme";
 
 // Admin screens
@@ -18,22 +19,21 @@ import CacaoguardMobileFarms from "./src/screens/CacaoguardMobileFarms";
 import CacaoguardMobileReports from "./src/screens/CacaoguardMobileReports";
 import CacaoguardMobileSettings from "./src/screens/CacaoguardMobileSettings";
 import CacaoguardMobileUsers from "./src/screens/CacaoguardMobileUsers";
+import CacaoguardMobileDrones from "./src/screens/CacaoguardMobileDrones";
 import CacaoguardMobileAlerts from "./src/screens/CacaoguardMobileAlerts";
 import CacaoguardMobileAdminProfile from "./src/screens/CacaoguardMobileAdminProfile";
 
 // Farmer screens
 import CacaoguardMobileFarmerDashboard from "./src/screens/CacaoguardMobileFarmerDashboard";
 import CacaoguardMobileFarmerMyfarm from "./src/screens/CacaoguardMobileFarmerMyfarm";
-import CacaoguardMobileFarmerScanhistory from "./src/screens/CacaoguardMobileFarmerScanhistory";
 import CacaoguardMobileFarmerAlerts from "./src/screens/CacaoguardMobileFarmerAlerts";
 import CacaoguardMobileFarmerProfile from "./src/screens/CacaoguardMobileFarmerProfile";
 import CacaoguardMobileFarmDetail from "./src/screens/CacaoguardMobileFarmDetail";
 import ScanDetail from "./src/screens/ScanDetail";
 
-// Auth screens
+// Auth screen (accounts are made by an admin in Users; no self sign-up)
 import CacaoguardMobileLogin from "./src/screens/CacaoguardMobileLogin";
-import CacaoguardMobileSignup from "./src/screens/CacaoguardMobileSignup";
-import CacaoguardMobileForgotPassword from "./src/screens/CacaoguardMobileForgotPassword";
+import { isAdmin } from "./src/services/api";
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -121,7 +121,7 @@ const FarmerTabNavigator = () => {
     <Tab.Navigator id="FarmerTabs" screenOptions={screenOptions}>
       <Tab.Screen name="FarmerDashboard" component={CacaoguardMobileFarmerDashboard} options={{ tabBarLabel: "Home" }} />
       <Tab.Screen name="MyFarm" component={CacaoguardMobileFarmerMyfarm} options={{ tabBarLabel: "My Farm" }} />
-      <Tab.Screen name="History" component={CacaoguardMobileFarmerScanhistory} />
+      <Tab.Screen name="History" component={CacaoguardMobileReports} />
       <Tab.Screen
         name="Alerts"
         component={CacaoguardMobileFarmerAlerts}
@@ -135,9 +135,19 @@ const FarmerTabNavigator = () => {
 };
 
 // ---------------- ROOT NAVIGATOR ----------------
+// Layout by role: operator, admin and superadmin get the admin tabs (monitoring, missions, reports);
+// viewer and farmer get the farmer tabs (watch only). Users and Drones are for admin and superadmin.
 function RootNavigator() {
-  const { userRole } = useContext(AuthContext);
+  const { ready, user, userRole } = useContext(AuthContext);
   const navKey = userRole ?? "logged-out";
+
+  if (!ready) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg }}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
 
   return (
     <Stack.Navigator
@@ -148,18 +158,14 @@ function RootNavigator() {
       {userRole === null ? (
         <>
           <Stack.Screen name="Login" component={CacaoguardMobileLogin} />
-          <Stack.Screen name="Signup" component={CacaoguardMobileSignup} />
-          <Stack.Screen
-            name="ForgotPassword"
-            component={CacaoguardMobileForgotPassword}
-          />
         </>
       ) : userRole === "admin" ? (
         <>
           <Stack.Screen name="AdminMain" component={AdminTabNavigator} />
           <Stack.Screen name="Alerts" component={CacaoguardMobileAlerts} />
           <Stack.Screen name="Profile" component={CacaoguardMobileAdminProfile} />
-          <Stack.Screen name="Users" component={CacaoguardMobileUsers} />
+          {isAdmin(user) ? <Stack.Screen name="Users" component={CacaoguardMobileUsers} /> : null}
+          {isAdmin(user) ? <Stack.Screen name="Drones" component={CacaoguardMobileDrones} /> : null}
           <Stack.Screen name="FarmDetail" component={CacaoguardMobileFarmDetail} />
           <Stack.Screen name="ScanDetail" component={ScanDetail} />
         </>
@@ -185,10 +191,12 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <NavigationContainer theme={navTheme}>
-          <StatusBar style="dark" />
-          <RootNavigator />
-        </NavigationContainer>
+        <DroneProvider>
+          <NavigationContainer theme={navTheme}>
+            <StatusBar style="dark" />
+            <RootNavigator />
+          </NavigationContainer>
+        </DroneProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

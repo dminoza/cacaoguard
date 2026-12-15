@@ -8,12 +8,12 @@ import { Avatar, IconButton } from "../ui";
 // These pages live outside the tab bar so it can stay at 4 tabs.
 export default function HeaderActions() {
 	const navigation = useNavigation<any>();
-	const { userRole } = useContext(AuthContext);
+	const { user, userRole } = useContext(AuthContext);
 	return (
 		<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
 			{userRole === "admin" ? <IconButton icon="notifications-outline" label="Alerts" badge onPress={() => navigation.navigate("Alerts")} /> : null}
 			<Pressable onPress={() => navigation.navigate("Profile")} accessibilityRole="button" accessibilityLabel="Profile" hitSlop={6}>
-				<Avatar initials={userRole === "admin" ? "AD" : "JD"} size={40} tone="accent" />
+				<Avatar initials={(user?.username ?? "?").slice(0, 2).toUpperCase()} size={40} tone="accent" />
 			</Pressable>
 		</View>
 	);

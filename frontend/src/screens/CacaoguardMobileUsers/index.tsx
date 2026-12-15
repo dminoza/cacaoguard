@@ -1,233 +1,256 @@
-// src/screens/CacaoguardMobileUsers/index.tsx
-import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useContext, useEffect, useState } from "react";
+import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Avatar, Badge, Button, Card, confirm, Field, Header, notify, Screen, Section, Segmented } from "../../ui";
-import { colors, space, Tone, type } from "../../theme";
+import { useNavigation } from "@react-navigation/native";
+import { AuthContext } from "../../context/AuthContext";
+import { api, assignableRoles, Role, ROLE_LABEL as LABEL, User } from "../../services/api";
+import { Badge, Button, Card, confirm, EmptyState, Field, Header, Screen, Section, Segmented } from "../../ui";
+import { colors, radius, space, type } from "../../theme";
 
-type Role = "Admin" | "Farmer" | "Technician";
+const roleOptions = (roles: Role[]) => roles.map((key) => ({ key, label: LABEL[key] }));
 
-type User = {
-  id: string;
-  initials: string;
-  name: string;
-  email: string;
-  role: Role;
-  active: boolean;
+const ROLE_HELP: Record<Role, string> = {
+	viewer: "Watch only: scan history and reports here; also the live video and map on the web app.",
+	farmer: "The farm owner, watch only: scan history and reports here; also the live video and map on the web app.",
+	operator: "Monitoring, live video, scans, missions and flight commands.",
+	admin: "Also manages viewer, farmer and operator accounts.",
+	superadmin: "Manages every account, including admins.",
 };
+const watchOnly = (r: Role) => r === "viewer" || r === "farmer";
 
-const INITIAL_USERS: User[] = [
-  { id: "1", initials: "PP",  name: "Pia Pacana",             email: "pacana.pia123@gmail.com",         role: "Admin",      active: true  },
-  { id: "2", initials: "RJS", name: "Raizhi Jane Sarino",     email: "sarino.raizhi25@gmail.com",       role: "Farmer",     active: true  },
-  { id: "3", initials: "DM",  name: "Deborah May Macaubos",   email: "macaubos.deborahmay25@gmail.com", role: "Technician", active: true  },
-  { id: "4", initials: "JG",  name: "Jereve Gulay",           email: "gulay.jereve20@gmail.com",        role: "Farmer",     active: false },
-  { id: "5", initials: "CDP", name: "Carl Derick Pimentel",   email: "pimentel.carlderick@gmail.com",   role: "Technician", active: true  },
-];
+type Msg = { ok: boolean; text: string; at: "add" | "list" | number } | null; // shown next to what it is about
 
-const ROLES: Role[] = ["Admin", "Farmer", "Technician"];
+function Note({ msg }: { msg: Msg }) {
+	if (!msg) return null;
+	return (
+		<View style={[styles.note, { backgroundColor: msg.ok ? colors.successSoft : colors.dangerSoft }]}>
+			<Ionicons name={msg.ok ? "checkmark-circle" : "alert-circle"} size={16} color={msg.ok ? colors.success : colors.danger} />
+			<Text style={[type.small, { color: colors.text, flex: 1 }]}>{msg.text}</Text>
+		</View>
+	);
+}
 
-const initialsOf = (name: string) =>
-  name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 3)
-    .map((s) => s[0]?.toUpperCase() ?? "")
-    .join("");
+// src/screens/CacaoguardMobileUsers/index.tsx
+// Users (admins only): add accounts, change roles, reset passwords, remove accounts. Same accounts as the web app.
+export default function CacaoguardMobileUsers() {
+	const nav = useNavigation<any>();
+	const { user: me } = useContext(AuthContext);
+	const roles = assignableRoles(me);
+	const [users, setUsers] = useState<User[] | null>(null);
+	const [loading, setLoading] = useState(false);
+	const [msg, setMsg] = useState<Msg>(null);
+	const [open, setOpen] = useState<number | null>(null);
 
-export default function CacaoguardMobileUsers({ navigation }: any) {
-  const [users, setUsers] = useState<User[]>(INITIAL_USERS);
-  const [editingId, setEditingId] = useState<string | null>(null);
+	const load = useCallback(async () => {
+		setLoading(true);
+		try {
+			setUsers(await api.listUsers());
+		} catch (e: any) {
+			setMsg({ ok: false, text: e.message, at: "list" });
+		} finally {
+			setLoading(false);
+		}
+	}, []);
+	useEffect(() => {
+		load();
+	}, [load]);
 
-  // Form state
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<Role>("Admin");
+	const run = async (at: "add" | "list" | number, action: () => Promise<unknown>, done: string) => {
+		setMsg(null);
+		try {
+			await action();
+			setMsg({ ok: true, text: done, at });
+			await load();
+			return true;
+		} catch (e: any) {
+			setMsg({ ok: false, text: e.message, at });
+			return false;
+		}
+	};
 
-  const resetForm = () => {
-    setEditingId(null);
-    setFullName("");
-    setEmail("");
-    setRole("Admin");
-  };
+	return (
+		<Screen tabs={false} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary} />}>
+			<Header title="Users" subtitle="Who can sign in to CacaoGuard, on the phone and the web app" onBack={() => nav.goBack()} />
 
-  const handleAddUser = () => {
-    resetForm();
-    notify("New user", "Fill in the form below and tap Save Changes.");
-  };
+			<AddUser
+				roles={roles}
+				msg={msg?.at === "add" ? msg : null}
+				onAdd={(name, pw, role) => run("add", () => api.addUser(name, pw, role), `Added ${name.trim()} (${role}).`)}
+			/>
 
-  const handleEditUser = (u: User) => {
-    setEditingId(u.id);
-    setFullName(u.name);
-    setEmail(u.email);
-    setRole(u.role);
-  };
+			<Section title={users ? `Accounts (${users.length})` : "Accounts"}>
+				{msg?.at === "list" ? <Note msg={msg} /> : null}
+				{users === null ? (
+					<EmptyState icon="people-outline" title={loading ? "Loading…" : "Could not load the accounts"} />
+				) : (
+					users.map((u) => (
+						<UserCard
+							key={u.id}
+							user={u}
+							isMe={u.id === me?.id}
+							roles={roles}
+							open={open === u.id}
+							msg={msg?.at === u.id ? msg : null}
+							onToggle={() => setOpen(open === u.id ? null : u.id)}
+							onRole={(role) => run(u.id, () => api.updateUser(u.id, { role }), `${u.username} is now ${role}.`)}
+							onPassword={(pw) =>
+								run(u.id, () => api.updateUser(u.id, { password: pw }), `Password of ${u.username} changed; they were signed out everywhere.`)
+							}
+							onRemove={() =>
+								confirm("Remove this account?", `${u.username} will be signed out and can no longer sign in.`, "Remove", () => {
+									run("list", () => api.removeUser(u.id), `Removed ${u.username}.`).then((ok) => ok && setOpen(null));
+								})
+							}
+						/>
+					))
+				)}
+			</Section>
+		</Screen>
+	);
+}
 
-  const handleSave = () => {
-    if (!fullName.trim() || !email.trim()) {
-      notify("Missing info", "Please enter both name and email.");
-      return;
-    }
-    if (!/\S+@\S+\.\S+/.test(email)) {
-      notify("Invalid email", "Please enter a valid email address.");
-      return;
-    }
+function AddUser({ roles, msg, onAdd }: { roles: Role[]; msg: Msg; onAdd: (name: string, password: string, role: Role) => Promise<boolean> }) {
+	const [name, setName] = useState("");
+	const [password, setPassword] = useState("");
+	const [role, setRole] = useState<Role>("operator");
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string | null>(null);
 
-    if (editingId) {
-      // Update existing
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.id === editingId
-            ? { ...u, name: fullName, email, role, initials: initialsOf(fullName) }
-            : u
-        )
-      );
-      notify("Saved", `${fullName}'s profile has been updated.`);
-    } else {
-      // Add new
-      const newUser: User = {
-        id: String(Date.now()),
-        initials: initialsOf(fullName) || "NU",
-        name: fullName,
-        email,
-        role,
-        active: true,
-      };
-      setUsers((prev) => [...prev, newUser]);
-      notify("Added", `${fullName} has been added to the directory.`);
-    }
-    resetForm();
-  };
+	const submit = async () => {
+		if (name.trim().length < 2) return setError("The username needs at least 2 characters.");
+		if (password.length < 8) return setError("The password needs at least 8 characters.");
+		setError(null);
+		setBusy(true);
+		const ok = await onAdd(name, password, role);
+		setBusy(false);
+		if (ok) {
+			setName("");
+			setPassword("");
+		}
+	};
 
-  const handleDelete = (u: User) => {
-    confirm("Delete user", `Remove ${u.name} from the directory?`, "Delete", () => {
-      setUsers((prev) => prev.filter((x) => x.id !== u.id));
-      if (editingId === u.id) resetForm();
-    });
-  };
+	return (
+		<Section title="Add a user">
+			<Card>
+				<Field label="Username" icon="person-outline" value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} placeholder="e.g. juan" />
+				<Field
+					label="Password"
+					icon="key-outline"
+					value={password}
+					onChangeText={setPassword}
+					secureTextEntry
+					autoCapitalize="none"
+					autoCorrect={false}
+					hint="At least 8 characters. Give it to the person; they can change it in their profile."
+				/>
+				<Text style={[type.label, { marginBottom: space.sm }]}>Role</Text>
+				<Segmented options={roleOptions(roles)} value={role} onChange={setRole} />
+				<Text style={[type.small, { marginTop: space.sm, marginBottom: space.lg }]}>{ROLE_HELP[role]}</Text>
+				{error ? <Text style={[type.small, { color: colors.danger, marginBottom: space.md }]}>{error}</Text> : null}
+				<Note msg={msg} />
+				<Button title="Add user" icon="person-add-outline" variant="primary" onPress={submit} loading={busy} />
+			</Card>
+		</Section>
+	);
+}
 
-  const roleTone: Record<Role, Tone> = { Admin: "accent", Farmer: "success", Technician: "info" };
+function UserCard({
+	user: u,
+	isMe,
+	roles,
+	open,
+	msg,
+	onToggle,
+	onRole,
+	onPassword,
+	onRemove,
+}: {
+	user: User;
+	isMe: boolean;
+	roles: Role[];
+	open: boolean;
+	msg: Msg;
+	onToggle: () => void;
+	onRole: (role: Role) => Promise<boolean>;
+	onPassword: (pw: string) => Promise<boolean>;
+	onRemove: () => void;
+}) {
+	const [password, setPassword] = useState("");
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string | null>(null);
 
-  return (
-    <Screen tabs={false}>
-      <Header
-        onBack={() => navigation.goBack()}
-        title="Users"
-        subtitle={`Organization directory · ${users.length} members`}
-        right={<Button title="Add user" icon="person-add" size="sm" onPress={handleAddUser} />}
-      />
+	const resetPassword = async () => {
+		if (password.length < 8) return setError("At least 8 characters.");
+		setError(null);
+		setBusy(true);
+		if (await onPassword(password)) setPassword("");
+		setBusy(false);
+	};
 
-      <Card style={[{ marginTop: space.lg }, editingId ? { borderColor: colors.primaryLight, borderWidth: 1.5 } : null]}>
-        <View style={styles.formHead}>
-          <View style={styles.formIcon}>
-            <Ionicons name={editingId ? "create" : "person-add"} size={16} color={colors.primary} />
-          </View>
-          <Text style={[type.subtitle, { flex: 1 }]}>{editingId ? "Edit user profile" : "New user"}</Text>
-          {editingId ? <Button title="Cancel" variant="ghost" size="sm" onPress={resetForm} /> : null}
-        </View>
+	return (
+		<Card style={{ marginBottom: space.md }}>
+			<Pressable onPress={onToggle} style={styles.head} accessibilityLabel={`${open ? "Close" : "Open"} ${u.username}`}>
+				<View style={[styles.avatar, { backgroundColor: watchOnly(u.role) ? colors.textSubtle : colors.primary }]}>
+					<Text style={styles.avatarText}>{u.username.slice(0, 2).toUpperCase()}</Text>
+				</View>
+				<View style={{ flex: 1 }}>
+					<Text style={type.subtitle}>
+						{u.username}
+						{isMe ? <Text style={type.small}> (you)</Text> : null}
+					</Text>
+					<Text style={type.small}>{u.last_login ? `Last sign-in ${new Date(u.last_login * 1000).toLocaleString()}` : "Never signed in"}</Text>
+				</View>
+				<Badge label={LABEL[u.role] ?? u.role} tone={watchOnly(u.role) ? "neutral" : "accent"} />
+				<Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.textSubtle} />
+			</Pressable>
 
-        <Field label="Full name" icon="person-outline" placeholder="Juan Dela Cruz" value={fullName} onChangeText={setFullName} />
-        <Field
-          label="Email address"
-          icon="mail-outline"
-          placeholder="juan@cacaoguard.com"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          keyboardType="email-address"
-        />
-        <Text style={[type.label, { color: colors.text, marginBottom: 8 }]}>System role</Text>
-        <Segmented
-          options={ROLES.map((r) => ({ key: r, label: r }))}
-          value={role}
-          onChange={setRole}
-          style={{ marginBottom: space.lg }}
-        />
-        <Button title={editingId ? "Save changes" : "Create user"} icon="checkmark" onPress={handleSave} />
-      </Card>
+			{open ? (
+				<View style={styles.body}>
+					<Note msg={msg} />
+					<Text style={[type.label, { marginBottom: space.sm }]}>Role</Text>
+					{isMe || !u.can_manage ? (
+						<Text style={type.small}>
+							{ROLE_HELP[u.role]} {isMe ? "You can't change your own role." : "Only a super admin can change this account."}
+						</Text>
+					) : (
+						<>
+							<Segmented options={roleOptions(roles)} value={u.role} onChange={(r) => r !== u.role && onRole(r)} />
+							<Text style={[type.small, { marginTop: space.sm }]}>{ROLE_HELP[u.role]}</Text>
+						</>
+					)}
 
-      <Section title="Organization directory">
-        <Card style={{ paddingVertical: 4 }}>
-          {users.map((u, i) => (
-            <Pressable
-              key={u.id}
-              onPress={() => handleEditUser(u)}
-              style={({ pressed }) => [
-                styles.user,
-                i === users.length - 1 && { borderBottomWidth: 0 },
-                (pressed || editingId === u.id) && { backgroundColor: colors.surfaceAlt },
-              ]}
-            >
-              <View>
-                <Avatar initials={u.initials} tone={roleTone[u.role]} size={44} />
-                <View style={[styles.presence, { backgroundColor: u.active ? colors.success : colors.borderStrong }]} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[type.body, { fontWeight: "700" }]} numberOfLines={1}>{u.name}</Text>
-                <Text style={type.small} numberOfLines={1}>{u.email}</Text>
-                <View style={styles.userMeta}>
-                  <Badge label={u.role} tone={roleTone[u.role]} />
-                  <Text style={[type.small, { color: u.active ? colors.success : colors.textSubtle, fontWeight: "600" }]}>
-                    {u.active ? "Active" : "Inactive"}
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.actions}>
-                <Pressable onPress={() => handleEditUser(u)} hitSlop={6} style={styles.action} accessibilityLabel={`Edit ${u.name}`}>
-                  <Ionicons name="create-outline" size={17} color={colors.primary} />
-                </Pressable>
-                <Pressable
-                  onPress={() => handleDelete(u)}
-                  hitSlop={6}
-                  style={[styles.action, { backgroundColor: colors.dangerSoft }]}
-                  accessibilityLabel={`Delete ${u.name}`}
-                >
-                  <Ionicons name="trash-outline" size={17} color={colors.danger} />
-                </Pressable>
-              </View>
-            </Pressable>
-          ))}
-        </Card>
-      </Section>
-    </Screen>
-  );
+					{isMe ? (
+						<Text style={[type.small, { marginTop: space.lg }]}>Change your own password in your profile.</Text>
+					) : !u.can_manage ? null : (
+						<>
+							<View style={{ height: space.lg }} />
+							<Field
+								label="New password"
+								icon="key-outline"
+								value={password}
+								onChangeText={setPassword}
+								secureTextEntry
+								autoCapitalize="none"
+								autoCorrect={false}
+								hint="They are signed out on every device and sign in with this."
+							/>
+							{error ? <Text style={[type.small, { color: colors.danger, marginBottom: space.md }]}>{error}</Text> : null}
+							<View style={{ flexDirection: "row", gap: space.sm }}>
+								<Button title="Reset" icon="key-outline" variant="secondary" onPress={resetPassword} loading={busy} style={{ flex: 1 }} />
+								<Button title="Remove" icon="trash-outline" variant="danger" onPress={onRemove} style={{ flex: 1 }} />
+							</View>
+						</>
+					)}
+				</View>
+			) : null}
+		</Card>
+	);
 }
 
 const styles = StyleSheet.create({
-  formHead: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: space.lg },
-  formIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
-    backgroundColor: colors.primarySoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  user: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  presence: {
-    position: "absolute",
-    right: 0,
-    bottom: 0,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: colors.surface,
-  },
-  userMeta: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 },
-  actions: { flexDirection: "row", gap: 6 },
-  action: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: colors.primarySoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+	note: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: radius.sm, padding: 10, marginBottom: space.md },
+	head: { flexDirection: "row", alignItems: "center", gap: space.md },
+	avatar: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+	avatarText: { color: "#fff", fontWeight: "800", fontSize: 14 },
+	body: { marginTop: space.lg, paddingTop: space.lg, borderTopWidth: 1, borderTopColor: colors.border },
 });

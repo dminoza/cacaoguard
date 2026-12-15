@@ -4,6 +4,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { Badge, Card, Header, ProgressBar, Row, Screen, Section, StatCard } from "../../ui";
 import { colors, space, Tone, type } from "../../theme";
 import HeaderActions from "../../components/HeaderActions";
+import FleetCard from "../../components/FleetCard";
+import { useDrones } from "../../context/DroneContext";
 
 const ALERTS: { label: string; tone: Tone; icon: keyof typeof Ionicons.glyphMap; time: string; where: string }[] = [
 	{ label: "Defective pods", tone: "danger", icon: "warning", time: "12m ago", where: "Waypoint 3, Initao Cacao Farm" },
@@ -16,6 +18,8 @@ const SECTORS = [
 ];
 
 export default function CacaoguardMobileDashboard({ navigation }: any) {
+	const { drones } = useDrones();
+	const live = drones.filter((d) => d.video_live).length;
 	return (
 		<Screen>
 			<Header
@@ -40,9 +44,11 @@ export default function CacaoguardMobileDashboard({ navigation }: any) {
 				</View>
 				<View style={styles.status}>
 					<Ionicons name="airplane" size={13} color={colors.info} />
-					<Text style={styles.statusText}>UAV-04: Standby</Text>
+					<Text style={styles.statusText}>{drones.length ? `${drones.length} drone${drones.length === 1 ? "" : "s"} · ${live} live` : "Drones…"}</Text>
 				</View>
 			</Row>
+
+			<FleetCard />
 
 			<Section title="Active alerts" action="See all" onAction={() => navigation.navigate("Alerts")}>
 				<Card style={{ paddingVertical: 4 }}>

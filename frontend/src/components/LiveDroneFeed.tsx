@@ -1,5 +1,5 @@
 import React from "react";
-import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BACKEND_URL } from "../config";
 import { LiveFeed } from "../hooks/useLiveFeed";
@@ -103,6 +103,19 @@ export default function LiveDroneFeed({ feed }: { feed: LiveFeed }) {
 				<Hud label="Mode" value={t?.mode ? `${t.mode}${t.armed ? " •" : ""}` : "–"} />
 			</View>
 
+			<Pressable
+				style={styles.pos}
+				disabled={t?.lat == null || t?.lon == null}
+				onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${t!.lat},${t!.lon}`)}
+				accessibilityLabel="Drone position, open in maps"
+			>
+				<Ionicons name="location" size={14} color={t?.lat != null ? colors.primary : C.muted} />
+				<Text style={styles.posText} selectable>
+					{t?.lat != null && t?.lon != null ? `${t.lat.toFixed(6)}, ${t.lon.toFixed(6)}` : t?.link ? "waiting for GPS fix" : "no GPS"}
+				</Text>
+				{t?.lat != null ? <Text style={styles.muted}>Open map ↗</Text> : null}
+			</Pressable>
+
 			<View style={styles.footer}>
 				<Text style={styles.muted}>
 					{t?.link ? "Drone link OK" : t?.pi_reachable ? "Pi reachable • no flight controller link" : "No drone link"}
@@ -155,5 +168,7 @@ const styles = StyleSheet.create({
 	hudLabel: { color: C.muted, fontSize: 10 },
 	hudValue: { color: C.dark, fontSize: 12, fontWeight: "bold", marginTop: 2 },
 	footer: { flexDirection: "row", justifyContent: "space-between", marginTop: 8 },
+	pos: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: C.bg, borderRadius: 10, borderWidth: 1, borderColor: C.border },
+	posText: { flex: 1, color: C.dark, fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"] },
 	muted: { color: C.muted, fontSize: 12 },
 });

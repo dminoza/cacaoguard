@@ -49,9 +49,10 @@ type ScreenProps = {
 	tabs?: boolean;
 	refreshControl?: React.ReactElement<RefreshControlProps>;
 	contentStyle?: StyleProp<ViewStyle>;
+	scrollEnabled?: boolean;
 };
 
-export function Screen({ children, tabs = true, refreshControl, contentStyle }: ScreenProps) {
+export function Screen({ children, tabs = true, refreshControl, contentStyle, scrollEnabled = true }: ScreenProps) {
 	return (
 		<SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
 			<ScrollView
@@ -60,6 +61,7 @@ export function Screen({ children, tabs = true, refreshControl, contentStyle }: 
 				keyboardShouldPersistTaps="handled"
 				showsVerticalScrollIndicator={false}
 				refreshControl={refreshControl}
+				scrollEnabled={scrollEnabled}
 			>
 				<View style={styles.screenInner}>{children}</View>
 			</ScrollView>
@@ -407,6 +409,52 @@ export function Segmented<T extends string>({
 	);
 }
 
+// Compact − value + control for numbers like altitude or hold time.
+export function Stepper({
+	value,
+	onChange,
+	step = 1,
+	min = -Infinity,
+	max = Infinity,
+	unit = "",
+	digits = 0,
+	label,
+	size = "md",
+	name,
+}: {
+	value: number;
+	onChange: (v: number) => void;
+	step?: number;
+	min?: number;
+	max?: number;
+	unit?: string;
+	digits?: number;
+	label?: string;
+	size?: "sm" | "md";
+	name?: string; // screen-reader name when there is no visible label
+}) {
+	const a11y = label ?? name ?? "";
+	const set = (v: number) => onChange(Math.min(max, Math.max(min, Math.round(v / step) * step)));
+	const sm = size === "sm";
+	return (
+		<View style={{ flex: sm ? undefined : 1 }}>
+			{label ? <Text style={styles.fieldLabel}>{label}</Text> : null}
+			<View style={[styles.stepper, sm && { height: 34, borderRadius: 10 }]}>
+				<Pressable onPress={() => set(value - step)} disabled={value <= min} hitSlop={6} style={[styles.stepBtn, sm && { width: 28 }, value <= min && { opacity: 0.35 }]} accessibilityLabel={`Decrease ${a11y}`}>
+					<Ionicons name="remove" size={sm ? 14 : 18} color={colors.primary} />
+				</Pressable>
+				<Text style={[styles.stepValue, sm && { fontSize: 12, minWidth: 40 }]} numberOfLines={1}>
+					{value.toFixed(digits)}
+					{unit}
+				</Text>
+				<Pressable onPress={() => set(value + step)} disabled={value >= max} hitSlop={6} style={[styles.stepBtn, sm && { width: 28 }, value >= max && { opacity: 0.35 }]} accessibilityLabel={`Increase ${a11y}`}>
+					<Ionicons name="add" size={sm ? 14 : 18} color={colors.primary} />
+				</Pressable>
+			</View>
+		</View>
+	);
+}
+
 export function ToggleRow({
 	title,
 	description,
@@ -561,6 +609,18 @@ const styles = StyleSheet.create({
 	},
 	chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
 	chipText: { color: colors.text, fontSize: 13, fontWeight: "600" },
+	stepper: {
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "space-between",
+		height: 46,
+		backgroundColor: colors.surfaceAlt,
+		borderColor: colors.border,
+		borderWidth: 1,
+		borderRadius: radius.md,
+	},
+	stepBtn: { width: 40, height: "100%", alignItems: "center", justifyContent: "center" },
+	stepValue: { color: colors.text, fontSize: 15, fontWeight: "700", textAlign: "center", minWidth: 50 },
 	toggleRow: {
 		flexDirection: "row",
 		alignItems: "center",

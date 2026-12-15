@@ -15,7 +15,7 @@ export default function ScanDetail({ route, navigation }: any) {
 	const { data: scan, error, loading, refreshing, refresh } = useScanDetail(id);
 	const [onlyUnhealthy, setOnlyUnhealthy] = useState(true);
 
-	const subtitle = scan ? `${formatDate(scan.started)} • ${formatDuration(scan.started, scan.ended)}` : undefined;
+	const subtitle = scan ? `${scan.drone_name ? scan.drone_name + " • " : ""}${formatDate(scan.started)} • ${formatDuration(scan.started, scan.ended)}` : undefined;
 	const header = <Header title={scan?.farm || `Scan #${id}`} subtitle={subtitle} onBack={() => navigation.goBack()} />;
 
 	if (!scan) {

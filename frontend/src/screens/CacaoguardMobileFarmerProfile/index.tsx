@@ -2,12 +2,17 @@
 import React, { useContext, useState } from "react";
 
 import { AuthContext } from "../../context/AuthContext";
+import { api, ROLE_LABEL } from "../../services/api";
 import ProfileCard from "../../components/ProfileCard";
 import { Button, Card, Field, Header, KeyValue, notify, Screen, Section, ToggleRow } from "../../ui";
 import { space } from "../../theme";
 
 export default function CacaoguardMobileFarmerProfile({ navigation }: any) {
-	const { setUserRole } = useContext(AuthContext);
+	const { user, signOut } = useContext(AuthContext);
+	const since = user?.created ? new Date(user.created * 1000).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "–";
+	const lastIn = user?.last_login ? new Date(user.last_login * 1000).toLocaleString() : "–";
+	const roleLabel = user ? ROLE_LABEL[user.role] : "–";
+	const initials = (user?.username ?? "?").slice(0, 2).toUpperCase();
 
 	const [fullName, setFullName] = useState("");
 	const [email, setEmail] = useState("");
@@ -30,19 +35,32 @@ export default function CacaoguardMobileFarmerProfile({ navigation }: any) {
 		notify("Saved", "Your profile has been updated.");
 	};
 
-	const handleUpdatePassword = () => {
+	const [pwBusy, setPwBusy] = useState(false);
+	const handleUpdatePassword = async () => {
 		if (!currentPw || !newPw || !confirmPw) {
 			notify("Missing info", "Please fill in all password fields.");
+			return;
+		}
+		if (newPw.length < 8) {
+			notify("Too short", "The new password needs at least 8 characters.");
 			return;
 		}
 		if (newPw !== confirmPw) {
 			notify("Mismatch", "New password and confirmation do not match.");
 			return;
 		}
-		notify("Updated", "Your password has been changed.");
-		setCurrentPw("");
-		setNewPw("");
-		setConfirmPw("");
+		setPwBusy(true);
+		try {
+			await api.changePassword(currentPw, newPw);
+			notify("Updated", "Your password has been changed. Your other devices are signed out.");
+			setCurrentPw("");
+			setNewPw("");
+			setConfirmPw("");
+		} catch (e: any) {
+			notify("Not changed", e?.message || "Could not change the password.");
+		} finally {
+			setPwBusy(false);
+		}
 	};
 
 	return (
@@ -50,13 +68,13 @@ export default function CacaoguardMobileFarmerProfile({ navigation }: any) {
 			<Header onBack={() => navigation.goBack()} title="My profile" subtitle="Manage your credentials and notification settings" />
 
 			<ProfileCard
-				initials="JD"
-				name={fullName || "Juan Dela Cruz"}
-				email={email || "farmer@cacaoguard.ph"}
-				role="Farmer"
+				initials={initials}
+				name={fullName || user?.username || "–"}
+				email={email || `Signed in as ${user?.username ?? "–"}`}
+				role={roleLabel}
 				stats={[
-					{ label: "Linked farm", value: "1" },
-					{ label: "Member since", value: "Jan 2026" },
+					{ label: "Role", value: roleLabel },
+					{ label: "Member since", value: since },
 				]}
 			/>
 
@@ -92,17 +110,18 @@ export default function CacaoguardMobileFarmerProfile({ navigation }: any) {
 					<Field label="Current password" icon="lock-closed-outline" placeholder="••••••••" value={currentPw} onChangeText={setCurrentPw} secureTextEntry />
 					<Field label="New password" icon="key-outline" placeholder="••••••••" value={newPw} onChangeText={setNewPw} secureTextEntry />
 					<Field label="Confirm password" icon="key-outline" placeholder="••••••••" value={confirmPw} onChangeText={setConfirmPw} secureTextEntry />
-					<Button title="Update password" variant="secondary" icon="shield-checkmark-outline" onPress={handleUpdatePassword} />
+					<Button title="Update password" variant="secondary" icon="shield-checkmark-outline" onPress={handleUpdatePassword} loading={pwBusy} />
 				</Card>
 			</Section>
 
 			<Section title="Account details">
 				<Card style={{ paddingVertical: 4 }}>
-					<KeyValue label="Role" value="Farmer" />
-					<KeyValue label="Member since" value="January 2026" />
-					<KeyValue label="Linked farm" value="1 active" last />
+					<KeyValue label="Username" value={user?.username ?? "–"} />
+					<KeyValue label="Role" value={roleLabel} />
+					<KeyValue label="Member since" value={since} />
+					<KeyValue label="Last sign-in" value={lastIn} last />
 				</Card>
-				<Button title="Sign out" variant="danger" icon="log-out-outline" onPress={() => setUserRole(null)} style={{ marginTop: space.lg }} />
+				<Button title="Sign out" variant="danger" icon="log-out-outline" onPress={() => signOut()} style={{ marginTop: space.lg }} />
 			</Section>
 		</Screen>
 	);
