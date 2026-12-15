@@ -1,0 +1,7 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+httpx>=0.27
+numpy
+opencv-python-headless
+# the YOLO model; pulls in torch. Leave it out to run the video-only "no model" mode.
+ultralytics>=8.1

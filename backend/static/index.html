@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CacaoGuard</title>
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo" aria-hidden="true">🍫</span><div><b>CacaoGuard</b><small>Cacao pod health drone scanner</small></div></div>
+  <nav role="tablist">
+    <button role="tab" data-tab="dash" aria-selected="true">Dashboard</button>
+    <button role="tab" data-tab="live">Live</button>
+    <button role="tab" data-tab="scans">Scans</button>
+    <button role="tab" data-tab="map">Map</button>
+  </nav>
+  <label class="drone-pick" title="Which drone the Live and Map tabs show">
+    <span class="drone-pick-label">Drone</span><select id="droneSel" aria-label="Drone"></select>
+  </label>
+  <div id="conn" class="pill bad">connecting…</div>
+  <div class="user-menu" id="userMenu" hidden>
+    <button id="userBtn" class="user-btn" aria-haspopup="menu" aria-expanded="false"><span id="userName"></span><small id="userRole"></small></button>
+    <div id="userDrop" class="user-drop" role="menu" hidden>
+      <button role="menuitem" id="miPassword">Change password</button>
+      <button role="menuitem" id="miDrones" class="admin-only">Drones</button>
+      <button role="menuitem" id="miUsers" class="admin-only">Users</button>
+      <button role="menuitem" id="miLogout">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<!-- SIGN IN -->
+<div id="login" class="login" hidden>
+  <form id="loginForm" class="login-card">
+    <div class="login-brand"><span class="logo" aria-hidden="true">🍫</span><div><b>CacaoGuard</b><small>Cacao pod health drone scanner</small></div></div>
+    <h1>Sign in</h1>
+    <label>Username<input id="lUser" autocomplete="username" autocapitalize="none" required></label>
+    <label>Password<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <div id="lError" class="result-msg err" role="alert"></div>
+    <button class="primary" id="lSubmit">Sign in</button>
+    <p class="hint">Ask the CacaoGuard admin for an account. The first admin password is printed in the server log.</p>
+  </form>
+</div>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="tab-dash" class="tab active">
+    <div class="stat-row">
+      <div class="stat"><span class="label">Scans</span><b id="dScans">–</b><small id="dScansSub"></small></div>
+      <div class="stat"><span class="label">Pods recorded</span><b id="dFindings">–</b><small>across all scans</small></div>
+      <div class="stat bad"><span class="label">Unhealthy pods</span><b id="dUnhealthy">–</b><small id="dUnhealthySub"></small></div>
+      <div class="stat hi"><span class="label">Pod health</span><b id="dHealth">–</b><small>healthy share of all pods</small></div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="card">
+        <div class="label">Recent scans <button class="link" id="dRefresh">Refresh</button></div>
+        <div id="dRecent" class="bars"><p class="muted">Loading…</p></div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="label">Drones <button class="link admin-only" id="dManage">Manage</button></div>
+          <div id="dFleet" class="fleet"><p class="muted">Loading…</p></div>
+          <div class="sub" id="dModel"></div>
+        </div>
+        <div class="card">
+          <div class="label">Latest scan by class</div>
+          <div id="dClasses" class="classes"><p class="muted">No scans yet.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIVE -->
+  <section id="tab-live" class="tab">
+    <div class="live-grid">
+      <div class="video-card">
+        <div class="video-wrap">
+          <img id="frame" alt="Drone camera with pod detections">
+          <div id="novideo" class="novideo">Waiting for the drone camera…</div>
+          <span id="frameStatus" class="frame-status" hidden></span>
+        </div>
+        <div class="video-bar">
+          <span id="vstat">–</span>
+          <a href="/video/annotated.mjpg" target="_blank" rel="noopener">Open video</a>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="card">
+          <div class="label">In view now</div>
+          <div id="dets" class="dets"><p class="muted">No pods detected.</p></div>
+        </div>
+
+        <div class="card">
+          <div class="label">Scan</div>
+          <p class="hint viewer-only">Your account can watch only. An operator starts and stops scans.</p>
+          <div id="scanIdle" class="op-only">
+            <input id="farm" placeholder="Farm / block name" maxlength="80">
+            <button id="startScan" class="primary">Start scan</button>
+          </div>
+          <div id="scanRunning" hidden>
+            <div class="scan-head"><span class="dot"></span> Scan #<span id="scanId"></span> recording</div>
+            <div class="stats">
+              <div><b id="sFindings">0</b><span>pods</span></div>
+              <div><b id="sHealthy">0</b><span>healthy</span></div>
+              <div><b id="sUnhealthy">0</b><span>unhealthy</span></div>
+            </div>
+            <button id="stopScan" class="danger op-only">Stop scan</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="label">Drone</div>
+          <dl class="telem">
+            <dt>Link</dt><dd id="tLink">–</dd>
+            <dt>GPS</dt><dd id="tGps">–</dd>
+            <dt>Position</dt><dd id="tPos">–</dd>
+            <dt>Altitude</dt><dd id="tAlt">–</dd>
+            <dt>Mode</dt><dd id="tMode">–</dd>
+            <dt>Battery</dt><dd id="tBatt">–</dd>
+          </dl>
+        </div>
+      </aside>
+    </div>
+
+    <div class="card">
+      <div class="label">Latest unhealthy pods <small>(this scan)</small></div>
+      <div id="feed" class="feed"><p class="muted">Start a scan to record pods with their GPS position.</p></div>
+    </div>
+
+    <div id="warnings" class="warnings"></div>
+  </section>
+
+  <!-- SCANS -->
+  <section id="tab-scans" class="tab">
+    <div class="scans-grid">
+      <div class="card">
+        <div class="label">Scan history <button id="refreshScans" class="link">Refresh</button></div>
+        <select id="scanDrone" aria-label="Show scans of"><option value="">All drones</option></select>
+        <ul id="scanList" class="scan-list"><li class="muted">No scans yet.</li></ul>
+      </div>
+      <div class="card" id="scanDetail">
+        <p class="muted">Pick a scan to see its findings.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAP -->
+  <section id="tab-map" class="tab">
+    <div class="map-grid">
+      <div class="card map-card">
+        <div class="map-bar">
+          <label>Findings <select id="mapScan"><option value="">none</option></select></label>
+          <div class="legend"><span><i style="background:var(--ok)"></i>Healthy</span><span><i style="background:var(--bad)"></i>Unhealthy</span></div>
+          <button id="centerDrone" class="small">Center on drone</button>
+          <button id="saveArea" class="small op-only" title="Download the satellite imagery of the area on screen, so the map works on the drone hotspot without internet">Save area for offline</button>
+        </div>
+        <div id="map"></div>
+        <p id="mapNote" class="muted">Click the map to add waypoints.</p>
+      </div>
+
+      <aside class="side">
+        <div class="side-video" id="sideVideo" title="Open the full live view" role="button" tabindex="0">
+          <img id="sideFrame" alt="Live drone camera">
+          <div id="sideNoVideo" class="novideo">Waiting for the drone camera…</div>
+          <div class="side-overlay"><span id="sideInfo"></span></div>
+          <span class="side-live" id="sideLive" hidden>● LIVE</span>
+        </div>
+        <div class="card">
+          <div class="label">Mission plan <button id="wpClear" class="link">Clear</button></div>
+          <p class="hint">Click the map to add a waypoint. Drag a marker to move it.</p>
+          <div class="form-grid">
+            <label>Altitude (m)<input id="mAlt" type="number" min="2" step="1" value="10"></label>
+            <label>Speed (m/s)<input id="mSpeed" type="number" min="1" max="10" step="0.5" value="3"></label>
+            <label>Hold each (s)<input id="mHold" type="number" min="0" max="60" step="1" value="2"></label>
+            <label>At the end<select id="mEnd"><option value="RTL">Return home</option><option value="LAND">Land at last</option></select></label>
+          </div>
+          <ol id="wpList" class="wp-list"></ol>
+          <div id="wpSummary" class="sub"></div>
+          <p class="hint viewer-only">Your account can watch only. An operator sends missions to the drone.</p>
+          <button id="mUpload" class="primary op-only">Send mission to drone</button>
+          <button id="mRead" class="secondary op-only">Load mission from drone</button>
+          <div id="mResult" class="result-msg" role="status"></div>
+        </div>
+
+        <div class="card">
+          <div class="label">Flight</div>
+          <div id="flightState" class="flight-state">–</div>
+          <button id="cStart" class="primary op-only">Start mission</button>
+          <div class="btn-row op-only">
+            <button data-cmd="hold" class="secondary">Hold</button>
+            <button data-cmd="resume" class="secondary">Resume</button>
+          </div>
+          <div class="btn-row op-only">
+            <button data-cmd="rtl" class="warn">Return home</button>
+            <button data-cmd="land" class="danger">Land now</button>
+          </div>
+          <p class="hint">The pilot arms with the transmitter sticks first; the Pi refuses to start until every check below passes. The transmitter can always take over.</p>
+          <ul id="checks" class="checks"></ul>
+          <ul id="piMessages" class="messages"></ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<!-- DRONES (admin) -->
+<dialog id="dlgDrones" class="dlg wide">
+  <h2>Drones</h2>
+  <p class="hint">Each drone is a Raspberry Pi running mission control. Put every Pi on the same Wi-Fi as this laptop, then add it here with its address and access key (on the Pi: <code>pi/mission_control/access_key</code>). Every drone gets its own live video, scans and missions.</p>
+  <table class="users"><thead><tr><th>Drone</th><th>Pi address</th><th>Status</th><th></th></tr></thead><tbody id="droneRows"></tbody></table>
+  <form id="droneForm" class="drone-form">
+    <h3 id="dfTitle">Add a drone</h3>
+    <label>Name<input id="dfName" maxlength="40" placeholder="e.g. Drone 2" required></label>
+    <label>Pi address<input id="dfUrl" placeholder="http://192.168.1.51:8080" autocapitalize="none"></label>
+    <label>Access key<input id="dfKey" type="password" autocomplete="off" placeholder="from the Pi's access_key file"></label>
+    <details><summary>Testing without a drone</summary>
+      <label>Video source<input id="dfSource" placeholder="pi" autocapitalize="none"></label>
+      <p class="hint"><b>pi</b> (normal) reads the Pi's camera. A video file path on this laptop, or <b>webcam</b>, stands in for the camera.</p>
+    </details>
+    <div class="dlg-actions">
+      <button type="button" class="secondary" id="dfCancel" hidden>Cancel edit</button>
+      <button class="primary" id="dfSave">Add drone</button>
+    </div>
+  </form>
+  <div id="dronesMsg" class="result-msg" role="status"></div>
+  <div class="dlg-actions"><button type="button" class="secondary" data-close>Close</button></div>
+</dialog>
+
+<!-- ACCOUNT DIALOGS -->
+<dialog id="dlgPassword" class="dlg">
+  <form id="pwForm" method="dialog">
+    <h2>Change password</h2>
+    <label>Current password<input id="pwCur" type="password" autocomplete="current-password" required></label>
+    <label>New password <small class="muted">(at least 8 characters)</small><input id="pwNew" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label>New password again<input id="pwNew2" type="password" autocomplete="new-password" minlength="8" required></label>
+    <div id="pwMsg" class="result-msg" role="status"></div>
+    <p class="hint">Your other devices are signed out.</p>
+    <div class="dlg-actions"><button type="button" class="secondary" data-close>Cancel</button><button class="primary" id="pwSave">Change password</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgUsers" class="dlg wide">
+  <h2>Users</h2>
+  <p class="hint"><b>Viewer</b> and <b>farmer</b> watch the dashboard, live video, scans and map. <b>Operator</b> also starts scans and sends missions and flight commands. <b>Admin</b> also manages viewer, farmer and operator accounts. <b>Superadmin</b> also manages admins.</p>
+  <table class="users"><thead><tr><th>User</th><th>Role</th><th>Last sign-in</th><th></th></tr></thead><tbody id="userRows"></tbody></table>
+  <form id="addUserForm" class="add-user">
+    <input id="nuName" placeholder="Username" autocomplete="off" autocapitalize="none" required>
+    <input id="nuPass" type="password" placeholder="Password (8+ characters)" autocomplete="new-password" minlength="8" required>
+    <select id="nuRole" aria-label="Role"></select>
+    <button class="primary">Add user</button>
+  </form>
+  <div id="usersMsg" class="result-msg" role="status"></div>
+  <div class="dlg-actions"><button type="button" class="secondary" data-close>Close</button></div>
+</dialog>
+
+<div id="modal" class="modal" hidden><img alt="Pod snapshot"><button aria-label="Close">×</button></div>
+
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

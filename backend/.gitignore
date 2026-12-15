@@ -1,0 +1,14 @@
+# Local settings and secrets (keep .env.example)
+.env
+.env.*
+!.env.example
+
+.venv/
+__pycache__/
+*.bak
+
+# Runtime data: the database holds password hashes, session tokens and drone
+# access keys; snapshots are flight captures. Map tiles are kept.
+data/*.db
+data/*.db.*
+data/snapshots/
